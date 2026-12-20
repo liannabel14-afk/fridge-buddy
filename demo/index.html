@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>冰箱管家 · 风格 demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Noto Sans SC", system-ui, sans-serif; background: #f3f1f6; color: #3a3540; padding: 40px 24px 64px; }
+  .intro { max-width: 70ch; margin: 0 auto 36px; text-align: center; }
+  .intro h1 { font-family: "ZCOOL KuaiLe", sans-serif; font-weight: 400; font-size: 2.2rem; margin-bottom: 8px; }
+  .intro p { line-height: 1.7; color: #6b6472; }
+  .row { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; }
+  figure { width: 360px; }
+  figcaption { margin-top: 16px; line-height: 1.6; }
+  figcaption b { font-size: 1.15rem; display: block; }
+  figcaption span { color: #6b6472; font-size: .92rem; }
+  .phone { width: 360px; height: 740px; border-radius: 40px; overflow: hidden; position: relative; box-shadow: 0 30px 60px -30px rgba(60,40,80,.45); border: 8px solid #2d2833; }
+  .scroll { height: 100%; overflow-y: auto; padding-bottom: 96px; }
+  .ani { width: 100%; height: 100%; display: block; }
+  button { font: inherit; cursor: pointer; border: 0; }
+  button:focus-visible { outline: 3px solid #5b7cfa; outline-offset: 2px; }
+
+  /* ---------- A 贴纸手账 ---------- */
+  .A { background: #e6f2e8; font-family: "Noto Sans SC", sans-serif; color: #3b3a36; }
+  .A header { padding: 28px 20px 12px; }
+  .A .switch { font-family: "ZCOOL KuaiLe"; font-size: 1.6rem; background: none; color: inherit; display: flex; align-items: center; gap: 6px; }
+  .A .switch small { font-size: .9rem; opacity: .6; }
+  .A .members { display: flex; gap: 6px; margin-top: 12px; align-items: center; }
+  .A .sticker { width: 40px; height: 40px; background: #fff; border-radius: 50%; padding: 3px; box-shadow: 0 2px 0 #c9dccd; }
+  .A .members .sticker:nth-child(2) { transform: rotate(-8deg); }
+  .A .members .sticker:nth-child(3) { transform: rotate(6deg); }
+  .A .tabs { margin-left: auto; display: flex; background: #fffdf6; border-radius: 99px; padding: 3px; }
+  .A .tabs button { background: none; padding: 5px 12px; border-radius: 99px; font-size: .85rem; color: #7c776d; }
+  .A .tabs .on { background: #ffd86b; color: #3b3a36; font-weight: 700; }
+  .A h2 { font-family: "ZCOOL KuaiLe"; font-weight: 400; font-size: 1.2rem; margin: 18px 20px 8px; display: flex; align-items: center; gap: 8px; }
+  .A h2 i { font-style: normal; font-size: .8rem; font-family: "Noto Sans SC"; background: #fffdf6; padding: 1px 8px; border-radius: 6px; color: #7c776d; }
+  .A ul { list-style: none; background: #fffdf6; margin: 0 14px; border-radius: 18px; padding: 4px 14px; position: relative; }
+  .A ul::before { content: ""; position: absolute; top: -9px; left: 50%; width: 70px; height: 18px; margin-left: -35px; background: rgba(247,166,181,.7); transform: rotate(-3deg); }
+  .A ul.frz::before { background: rgba(140,196,232,.75); transform: rotate(2deg); }
+  .A li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1.5px dashed #e4ddcc; }
+  .A li:last-child { border: 0; }
+  .A li .sticker { width: 30px; height: 30px; box-shadow: none; padding: 0; flex: none; }
+  .A .name { flex: 1; font-weight: 500; }
+  .A .name small { display: block; font-weight: 400; font-size: .78rem; color: #9a948a; }
+  .A .exp { font-size: .82rem; color: #6b8f74; text-align: right; }
+  .A .exp.none { color: #b5ae9f; }
+  .A .bar { position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 16px 18px; display: flex; gap: 10px; background: linear-gradient(transparent, #e6f2e8 30%); }
+  .A .cta { flex: 1; background: #3b3a36; color: #fffdf6; border-radius: 16px; padding: 14px; font-weight: 700; }
+  .A .ghost { background: #fffdf6; color: #3b3a36; border-radius: 16px; padding: 14px 16px; }
+
+  /* ---------- B 冰箱门 ---------- */
+  .B { background: #cfe0ea; font-family: "Noto Sans SC", sans-serif; color: #24394a; }
+  .B header { padding: 24px 18px 10px; display: flex; align-items: center; gap: 10px; }
+  .B .peng { width: 42px; height: 42px; flex: none; }
+  .B .switch { font-family: "ZCOOL QingKe HuangYou"; font-size: 1.55rem; background: none; color: inherit; text-align: left; line-height: 1.1; }
+  .B .switch small { display: block; font-family: "Noto Sans SC"; font-size: .78rem; opacity: .65; }
+  .B .door { margin: 10px 14px; background: #f4f9fc; border-radius: 22px 22px 22px 22px; padding: 14px 14px 18px 14px; position: relative; box-shadow: inset 0 -4px 0 #d9e7ef, 0 2px 0 #b5cad6; }
+  .B .door::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 64px; height: 6px; margin-left: -32px; border-radius: 6px; background: #b9cdd9; }
+  .B .door { padding-bottom: 26px; }
+  .B .door h2 { font-family: "ZCOOL QingKe HuangYou"; font-weight: 400; font-size: 1.15rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .B .door h2 i { font-style: normal; font-family: "Noto Sans SC"; font-size: .78rem; opacity: .6; }
+  .B .mags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .B .mag { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; border-radius: 99px; background: var(--c); box-shadow: 0 3px 0 rgba(0,0,0,.12); font-size: .9rem; font-weight: 500; }
+  .B .mag .face { width: 26px; height: 26px; background: #fff; border-radius: 50%; padding: 2px; flex: none; }
+  .B .mag small { font-size: .74rem; opacity: .7; font-weight: 400; }
+  .B .legend { display: flex; gap: 12px; padding: 4px 18px; font-size: .8rem; opacity: .8; align-items: center; }
+  .B .legend span { display: flex; align-items: center; gap: 4px; }
+  .B .legend .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+  .B .bar { position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 16px 18px; display: flex; gap: 10px; background: linear-gradient(transparent, #cfe0ea 30%); }
+  .B .cta { flex: 1; background: #24394a; color: #fff; border-radius: 99px; padding: 14px; font-weight: 700; }
+  .B .ghost { background: #f4f9fc; color: #24394a; border-radius: 99px; padding: 14px 18px; }
+
+  /* ---------- C 绘本 ---------- */
+  .C { background: #ffe9dc; font-family: "LXGW WenKai Screen", "Noto Sans SC", serif; color: #4a3b52; }
+  .C header { padding: 26px 20px 6px; position: relative; }
+  .C .switch { font-size: 1.6rem; font-weight: 700; background: none; color: inherit; font-family: inherit; }
+  .C .hello { margin-top: 4px; line-height: 1.6; font-size: .95rem; }
+  .C .peek { position: absolute; right: 16px; top: 14px; width: 74px; height: 74px; }
+  .C .seg { display: flex; margin: 14px 20px 0; border: 2px solid #4a3b52; border-radius: 14px; overflow: hidden; }
+  .C .seg button { flex: 1; padding: 7px; background: #fff7f1; font-family: inherit; color: inherit; font-size: .95rem; }
+  .C .seg .on { background: #c8b6f2; font-weight: 700; }
+  .C .seg button + button { border-left: 2px solid #4a3b52; }
+  .C section { margin: 18px 16px 0; background: #fff7f1; border: 2px solid #4a3b52; border-radius: 20px; padding: 6px 14px 4px; box-shadow: 4px 4px 0 #4a3b52; }
+  .C h2 { font-size: 1.15rem; padding: 8px 0 4px; display: flex; gap: 8px; align-items: center; }
+  .C h2 .chip { font-size: .78rem; font-weight: 400; background: #ffc94d; border: 1.5px solid #4a3b52; border-radius: 8px; padding: 0 6px; }
+  .C h2 .chip.cold { background: #a9d8f0; }
+  .C li { list-style: none; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1.5px solid #f0d9ca; }
+  .C li .face { width: 34px; height: 34px; }
+  .C .name { font-size: 1.02rem; }
+  .C .name small { display: block; font-size: .8rem; opacity: .65; }
+  .C .exp { font-size: .85rem; text-align: right; line-height: 1.3; }
+  .C .exp b { display: block; font-size: 1.05rem; }
+  .C .bar { position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 16px 18px; display: flex; gap: 10px; background: linear-gradient(transparent, #ffe9dc 30%); }
+  .C .cta { flex: 1; background: #ffc94d; color: #4a3b52; border: 2px solid #4a3b52; border-radius: 16px; padding: 12px; font-weight: 700; font-family: inherit; font-size: 1.05rem; box-shadow: 3px 3px 0 #4a3b52; }
+  .C .ghost { background: #fff7f1; color: #4a3b52; border: 2px solid #4a3b52; border-radius: 16px; padding: 12px 14px; font-family: inherit; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .C .peek { animation: peek 3.2s ease-in-out infinite; transform-origin: bottom center; }
+    @keyframes peek { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-8deg); } 86% { transform: rotate(5deg); } }
+  }
+</style>
+</head>
+<body>
+
+<!-- 小动物：每个室友选一只，当作"这是谁的"的标记 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cat" viewBox="0 0 40 40">
+    <path d="M7 19 L9 4 L19 12 Z M33 19 L31 4 L21 12 Z" fill="#ffb38a"/>
+    <path d="M10 15 L11 8 L15 12 Z M30 15 L29 8 L25 12 Z" fill="#ffd9c4"/>
+    <circle cx="20" cy="23" r="14" fill="#ffb38a"/>
+    <circle cx="14.5" cy="22" r="2" fill="#3b2f2f"/><circle cx="25.5" cy="22" r="2" fill="#3b2f2f"/>
+    <ellipse cx="11" cy="27" rx="2.6" ry="1.6" fill="#ff8f8f" opacity=".6"/><ellipse cx="29" cy="27" rx="2.6" ry="1.6" fill="#ff8f8f" opacity=".6"/>
+    <path d="M18.5 25.5 h3 l-1.5 1.7 z" fill="#3b2f2f"/>
+    <path d="M20 27.2 q-1.6 2 -3.2 .6 M20 27.2 q1.6 2 3.2 .6" stroke="#3b2f2f" stroke-width="1" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bear" viewBox="0 0 40 40">
+    <circle cx="9" cy="11" r="6" fill="#c69c72"/><circle cx="31" cy="11" r="6" fill="#c69c72"/>
+    <circle cx="9" cy="11" r="3" fill="#e8c9a6"/><circle cx="31" cy="11" r="3" fill="#e8c9a6"/>
+    <circle cx="20" cy="23" r="14" fill="#c69c72"/>
+    <ellipse cx="20" cy="27.5" rx="6.5" ry="5" fill="#f1dcc3"/>
+    <circle cx="14" cy="21" r="2" fill="#3b2f2f"/><circle cx="26" cy="21" r="2" fill="#3b2f2f"/>
+    <ellipse cx="20" cy="25.8" rx="2.4" ry="1.7" fill="#3b2f2f"/>
+    <ellipse cx="10" cy="26" rx="2.4" ry="1.5" fill="#ff8f8f" opacity=".5"/><ellipse cx="30" cy="26" rx="2.4" ry="1.5" fill="#ff8f8f" opacity=".5"/>
+  </symbol>
+  <symbol id="bunny" viewBox="0 0 40 40">
+    <ellipse cx="14" cy="10" rx="4.5" ry="10" fill="#fff" stroke="#f4b6c9" stroke-width="1.5"/>
+    <ellipse cx="26" cy="10" rx="4.5" ry="10" fill="#fff" stroke="#f4b6c9" stroke-width="1.5"/>
+    <ellipse cx="14" cy="10" rx="2" ry="6.5" fill="#f9cfdc"/><ellipse cx="26" cy="10" rx="2" ry="6.5" fill="#f9cfdc"/>
+    <circle cx="20" cy="26" r="12.5" fill="#fff" stroke="#f4b6c9" stroke-width="1.5"/>
+    <circle cx="15.5" cy="25" r="1.8" fill="#3b2f2f"/><circle cx="24.5" cy="25" r="1.8" fill="#3b2f2f"/>
+    <ellipse cx="12" cy="29.5" rx="2.4" ry="1.5" fill="#ff8fa8" opacity=".55"/><ellipse cx="28" cy="29.5" rx="2.4" ry="1.5" fill="#ff8fa8" opacity=".55"/>
+    <path d="M18.6 28 h2.8 l-1.4 1.5 z" fill="#ff8fa8"/>
+  </symbol>
+  <symbol id="penguin" viewBox="0 0 40 40">
+    <ellipse cx="20" cy="22" rx="15" ry="16" fill="#2f4a5e"/>
+    <path d="M20 13 C 12 8, 7 18, 11 27 C 13 33, 27 33, 29 27 C 33 18, 28 8, 20 13 Z" fill="#fff"/>
+    <circle cx="15.5" cy="20" r="2" fill="#2f4a5e"/><circle cx="24.5" cy="20" r="2" fill="#2f4a5e"/>
+    <path d="M17.5 23.5 h5 l-2.5 2.6 z" fill="#ffb347"/>
+    <ellipse cx="12.5" cy="25" rx="2.3" ry="1.4" fill="#ff9aa8" opacity=".6"/><ellipse cx="27.5" cy="25" rx="2.3" ry="1.4" fill="#ff9aa8" opacity=".6"/>
+    <path d="M9 4 q11 -5 22 0 l-2 4 q-9 -3 -18 0 z" fill="#f7a6b5"/>
+  </symbol>
+</svg>
+
+<div class="intro">
+  <h1>挑一个你喜欢的样子</h1>
+  <p>三个 demo 都是同一个页面：Bethnal 合租冰箱的首页。三个室友各选了一只小动物（你是小猫，Leo 是小熊，Mia 是小兔），哪样东西是谁的，就贴谁的小动物。只看整体感觉就好，细节后面再磨。</p>
+</div>
+
+<div class="row">
+
+<!-- ================= A ================= -->
+<figure>
+<div class="phone A"><div class="scroll">
+  <header>
+    <button class="switch">Bethnal 合租冰箱 <small>▾</small></button>
+    <div class="members">
+      <span class="sticker"><svg class="ani"><use href="#cat"/></svg></span>
+      <span class="sticker"><svg class="ani"><use href="#bear"/></svg></span>
+      <span class="sticker"><svg class="ani"><use href="#bunny"/></svg></span>
+      <div class="tabs"><button class="on">全部</button><button>只看我的</button></div>
+    </div>
+  </header>
+
+  <h2>冷藏 <i>5 样</i></h2>
+  <ul>
+    <li><span class="sticker"><svg class="ani"><use href="#cat"/></svg></span><span class="name">半脱脂牛奶<small>2 品脱</small></span><span class="exp">12月24日</span></li>
+    <li><span class="sticker"><svg class="ani"><use href="#bunny"/></svg></span><span class="name">希腊酸奶<small>1 盒</small></span><span class="exp">12月26日</span></li>
+    <li><span class="sticker"><svg class="ani"><use href="#bear"/></svg></span><span class="name">鸡蛋<small>6 个</small></span><span class="exp">1月10日</span></li>
+    <li><span class="sticker"><svg class="ani"><use href="#cat"/></svg></span><span class="name">切达奶酪<small>1 块</small></span><span class="exp">1月22日</span></li>
+    <li><span class="sticker"><svg class="ani"><use href="#bunny"/></svg></span><span class="name">嫩菠菜<small>1 袋</small></span><span class="exp none">未填日期</span></li>
+  </ul>
+
+  <h2>冷冻 <i>3 样</i></h2>
+  <ul class="frz">
+    <li><span class="sticker"><svg class="ani"><use href="#bunny"/></svg></span><span class="name">三文鱼柳<small>2 块</small></span><span class="exp">3月18日</span></li>
+    <li><span class="sticker"><svg class="ani"><use href="#cat"/></svg></span><span class="name">牛肉馅<small>500 g</small></span><span class="exp">3月20日</span></li>
+    <li><span class="sticker"><svg class="ani"><use href="#bear"/></svg></span><span class="name">鸡腿肉<small>500 g</small></span><span class="exp">9月18日</span></li>
+  </ul>
+</div>
+  <div class="bar"><button class="cta">拍小票</button><button class="ghost">手动添加</button></div>
+</div>
+<figcaption><b>A · 贴纸手账</b><span>薄荷底、奶白纸片，小动物像贴纸一样贴在每一行，分区上贴着一截和纸胶带。清单感最强，最好扫读。</span></figcaption>
+</figure>
+
+<!-- ================= B ================= -->
+<figure>
+<div class="phone B"><div class="scroll">
+  <header>
+    <svg class="peng"><use href="#penguin"/></svg>
+    <button class="switch">Bethnal 合租冰箱<small>切换冰箱 ▾</small></button>
+  </header>
+  <div class="legend">
+    <span><i class="dot" style="--c:#ffd2bd"></i>我</span>
+    <span><i class="dot" style="--c:#ead6c0"></i>Leo</span>
+    <span><i class="dot" style="--c:#fbd3e0"></i>Mia</span>
+    <span style="margin-left:auto">只看我的 ○</span>
+  </div>
+
+  <div class="door">
+    <h2>冷冻室 <i>按过期日期排</i></h2>
+    <div class="mags">
+      <span class="mag" style="--c:#fbd3e0"><span class="face"><svg class="ani"><use href="#bunny"/></svg></span>三文鱼柳 ×2 <small>3/18</small></span>
+      <span class="mag" style="--c:#ffd2bd"><span class="face"><svg class="ani"><use href="#cat"/></svg></span>牛肉馅 500g <small>3/20</small></span>
+      <span class="mag" style="--c:#ead6c0"><span class="face"><svg class="ani"><use href="#bear"/></svg></span>鸡腿肉 500g <small>9/18</small></span>
+    </div>
+  </div>
+
+  <div class="door">
+    <h2>冷藏室 <i>按过期日期排</i></h2>
+    <div class="mags">
+      <span class="mag" style="--c:#ffd2bd"><span class="face"><svg class="ani"><use href="#cat"/></svg></span>半脱脂牛奶 ×2 <small>12/24</small></span>
+      <span class="mag" style="--c:#fbd3e0"><span class="face"><svg class="ani"><use href="#bunny"/></svg></span>希腊酸奶 ×1 <small>12/26</small></span>
+      <span class="mag" style="--c:#ead6c0"><span class="face"><svg class="ani"><use href="#bear"/></svg></span>鸡蛋 ×6 <small>1/10</small></span>
+      <span class="mag" style="--c:#ffd2bd"><span class="face"><svg class="ani"><use href="#cat"/></svg></span>切达奶酪 ×1 <small>1/22</small></span>
+      <span class="mag" style="--c:#fbd3e0"><span class="face"><svg class="ani"><use href="#bunny"/></svg></span>嫩菠菜 ×1 <small>未填</small></span>
+    </div>
+  </div>
+</div>
+  <div class="bar"><button class="cta">拍小票</button><button class="ghost">手动添加</button></div>
+</div>
+<figcaption><b>B · 冰箱门磁贴</b><span>整个页面就是一台冰箱：上门冷冻、下门冷藏，每样食物是一块贴在门上的冰箱贴，颜色和动物对应主人。吉祥物是一只戴毛线帽的小企鹅。最有画面感，但东西一多会显得挤。</span></figcaption>
+</figure>
+
+<!-- ================= C ================= -->
+<figure>
+<div class="phone C"><div class="scroll">
+  <header>
+    <button class="switch">Bethnal 合租冰箱 ▾</button>
+    <p class="hello">冰箱里有 8 样东西，<br>其中 3 样是你的。</p>
+    <svg class="peek"><use href="#cat"/></svg>
+  </header>
+  <div class="seg"><button class="on">全部</button><button>只看我的</button></div>
+
+  <section>
+    <h2>冷藏 <span class="chip cold">5 样</span></h2>
+    <ul>
+      <li><svg class="face"><use href="#cat"/></svg><span class="name">半脱脂牛奶<small>2 品脱 · 我的</small></span><span class="exp"><b>12/24</b>到期</span></li>
+      <li><svg class="face"><use href="#bunny"/></svg><span class="name">希腊酸奶<small>1 盒 · Mia</small></span><span class="exp"><b>12/26</b>到期</span></li>
+      <li><svg class="face"><use href="#bear"/></svg><span class="name">鸡蛋<small>6 个 · Leo</small></span><span class="exp"><b>1/10</b>到期</span></li>
+      <li><svg class="face"><use href="#cat"/></svg><span class="name">切达奶酪<small>1 块 · 我的</small></span><span class="exp"><b>1/22</b>到期</span></li>
+      <li><svg class="face"><use href="#bunny"/></svg><span class="name">嫩菠菜<small>1 袋 · Mia</small></span><span class="exp">还没填</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>冷冻 <span class="chip">3 样</span></h2>
+    <ul>
+      <li><svg class="face"><use href="#bunny"/></svg><span class="name">三文鱼柳<small>2 块 · Mia</small></span><span class="exp"><b>3/18</b>到期</span></li>
+      <li><svg class="face"><use href="#cat"/></svg><span class="name">牛肉馅<small>500 g · 我的</small></span><span class="exp"><b>3/20</b>到期</span></li>
+      <li><svg class="face"><use href="#bear"/></svg><span class="name">鸡腿肉<small>500 g · Leo</small></span><span class="exp"><b>9/18</b>到期</span></li>
+    </ul>
+  </section>
+</div>
+  <div class="bar"><button class="cta">拍小票</button><button class="ghost">手动添加</button></div>
+</div>
+<figcaption><b>C · 绘本</b><span>粗描边、硬投影，像儿童绘本里的插画；字体是有手写感的霞鹜文楷，右上角的小猫会时不时歪一下头。最温馨、最有"人味"。</span></figcaption>
+</figure>
+
+</div>
+</body>
+</html>
