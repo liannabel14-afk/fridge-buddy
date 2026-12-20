@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>冰箱管家 · A 贴纸手账 v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mint: #e3f0e5;
+    --paper: #fffdf5;
+    --ink: #3b3a36;
+    --muted: #8a8478;
+    --green: #2f6b55;
+    --butter: #ffd86b;
+    --pink: 247,166,181;
+    --blue: 140,196,232;
+    --line: #e6dfcd;
+    --round: "ZCOOL KuaiLe", "Yuanti SC", "PingFang SC", sans-serif;
+    --body: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    /* 纸张颗粒 */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--body); color: var(--ink); background: #d9e8dc var(--grain); padding: 40px 20px 64px; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  button:focus-visible { outline: 3px solid #4f86c6; outline-offset: 2px; border-radius: 10px; }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ani { width: 100%; height: 100%; display: block; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 48px; justify-content: center; align-items: flex-start; }
+  figure { width: 375px; }
+  figcaption { margin-top: 14px; font-size: .9rem; color: #5f6b62; line-height: 1.6; }
+  .phone { width: 375px; height: 780px; border-radius: 44px; border: 9px solid #2d2a30; overflow: hidden; position: relative; box-shadow: 0 30px 60px -30px rgba(40,60,45,.5); }
+  .screen { height: 100%; overflow-y: auto; background: var(--mint) var(--grain); padding: 22px 16px 40px; scrollbar-width: none; }
+
+  /* 顶部 */
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .switch { font-family: var(--round); font-size: 1.55rem; -webkit-text-stroke: .5px currentColor; display: flex; align-items: center; gap: 4px; }
+  .switch .ic { width: 18px; color: var(--muted); -webkit-text-stroke: 0; }
+  .members { display: flex; align-items: center; margin-top: 12px; }
+  .sticker { width: 38px; height: 38px; border-radius: 50%; background: #fff; padding: 3px; box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 3px 6px -2px rgba(60,80,60,.25); }
+  .members .sticker + .sticker { margin-left: -6px; }
+  .members .sticker:nth-child(1) { transform: rotate(-6deg); }
+  .members .sticker:nth-child(3) { transform: rotate(7deg); }
+  .seg { margin-left: auto; display: flex; padding: 3px; border-radius: 99px; background: rgba(255,253,245,.85); box-shadow: inset 0 1px 2px rgba(0,0,0,.06); }
+  .seg button { padding: 5px 12px; border-radius: 99px; font-size: .84rem; color: var(--muted); }
+  .seg .on { background: var(--butter); color: var(--ink); font-weight: 600; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+
+  /* 纸 */
+  .paper { background: var(--paper) var(--grain); position: relative; }
+
+  /* 胶带：半透明、斜纹、锯齿撕边、带一点高光和投影 */
+  .tape { position: absolute; width: 88px; height: 24px; filter: drop-shadow(0 1px 1px rgba(80,60,40,.18)); z-index: 2; }
+  .tape::before { content: ""; position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0) 45%, rgba(0,0,0,.05)),
+      repeating-linear-gradient(-55deg, rgba(255,255,255,.28) 0 5px, rgba(255,255,255,0) 5px 10px),
+      rgba(var(--c), .78);
+    clip-path: polygon(2% 0, 98% 0, 100% 12%, 97% 25%, 100% 38%, 97% 52%, 100% 66%, 97% 80%, 100% 92%, 98% 100%, 2% 100%, 0 88%, 3% 75%, 0 62%, 3% 48%, 0 34%, 3% 20%, 0 8%);
+  }
+  .tape.pink { --c: var(--pink); }
+  .tape.blue { --c: var(--blue); }
+  .tape.yellow { --c: 255,216,107; }
+
+  /* 上传卡片 */
+  .upload { margin-top: 20px; border-radius: 22px; padding: 20px 18px 18px; box-shadow: 0 10px 24px -16px rgba(50,80,60,.45); }
+  .upload::after { content: ""; position: absolute; inset: 6px; border: 1.5px dashed #cfc6b0; border-radius: 17px; pointer-events: none; }
+  .upload .tape { top: -10px; left: 22px; transform: rotate(-4deg); }
+  .upload .head { display: flex; gap: 14px; align-items: center; }
+  .upload .tile { width: 58px; height: 58px; border-radius: 18px; background: #d8ece0; display: grid; place-items: center; color: var(--green); flex: none; }
+  .upload .tile .ic { width: 30px; height: 30px; }
+  .upload h3 { font-family: var(--round); font-weight: 400; font-size: 1.3rem; -webkit-text-stroke: .4px currentColor; }
+  .upload p { font-size: .86rem; color: var(--muted); line-height: 1.55; margin-top: 3px; }
+  .primary { position: relative; z-index: 1; margin-top: 16px; width: 100%; padding: 14px; border-radius: 16px; background: var(--green); color: #fffdf5; font-weight: 600; font-size: 1rem; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 3px 0 #1f4b3b; }
+  .primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #1f4b3b; }
+
+  /* 清单标题 */
+  .listhead { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; }
+  .listhead h2 { font-family: var(--round); font-weight: 400; font-size: 1.35rem; -webkit-text-stroke: .4px currentColor; }
+  .ghost { display: flex; align-items: center; gap: 4px; padding: 8px 14px; border-radius: 14px; font-size: .9rem; font-weight: 600; background: var(--paper); box-shadow: 0 2px 0 var(--line); }
+  .ghost .ic { width: 16px; height: 16px; }
+
+  /* 冷藏 / 冷冻 分区标题：圆、粗，配一个小图标 */
+  .zone { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; }
+  .zone .badge { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; transform: rotate(-5deg); box-shadow: 0 2px 0 rgba(0,0,0,.07); }
+  .zone .badge .ic { width: 22px; height: 22px; stroke-width: 2.2; }
+  .zone.chill .badge { background: #fbd9e0; color: #c4566e; }
+  .zone.frz .badge { background: #d3e9f7; color: #3a80b0; transform: rotate(5deg); }
+  .zone h3 { font-family: var(--round); font-weight: 400; font-size: 1.6rem; -webkit-text-stroke: .9px currentColor; letter-spacing: .04em; }
+  .zone .n { font-size: .85rem; color: var(--muted); padding-top: 6px; }
+
+  /* 一张小票 = 一次购物 */
+  .receipt { border-radius: 18px 18px 0 0; padding: 14px 16px 6px; margin-bottom: 22px; filter: drop-shadow(0 6px 8px rgba(60,80,60,.12)); }
+  .receipt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px;
+    background: linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 0 / 14px 10px repeat-x,
+                linear-gradient(225deg, var(--paper) 50%, transparent 50%) 0 0 / 14px 10px repeat-x; }
+  .receipt .tape { top: -11px; right: 26px; width: 64px; height: 20px; transform: rotate(5deg); }
+  .rh { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1.5px dashed var(--line); font-size: .88rem; font-weight: 600; letter-spacing: .02em; }
+  .rh .when { font-size: .76rem; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: #fff0bf; color: #8a6a12; }
+  .rh .when.old { background: #eef0ea; color: var(--muted); }
+  .item { display: grid; grid-template-columns: 30px 1fr auto 64px; gap: 10px; align-items: center; padding: 11px 0; }
+  .item + .item { border-top: 1px solid #f1ecde; }
+  .item .sticker { width: 30px; height: 30px; padding: 1px; box-shadow: 0 1px 3px rgba(60,80,60,.2); }
+  .name { font-weight: 600; font-size: .98rem; }
+  .name small { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); margin-top: 1px; }
+  .exp { font-size: .8rem; color: #5d8c6e; text-align: right; line-height: 1.3; }
+  .exp b { display: block; font-size: .95rem; color: var(--ink); font-weight: 600; }
+  .exp.none { color: #b5ad9b; }
+  .acts { display: flex; justify-content: flex-end; }
+  .acts button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: #7b766b; }
+  .acts button:hover { background: #f3eedf; }
+  .acts .ic { width: 17px; height: 17px; }
+
+  /* 空状态 */
+  .empty { border: 1.5px dashed #b9cfbe; border-radius: 18px; padding: 22px 18px; display: flex; gap: 14px; align-items: center; background: rgba(255,253,245,.45); }
+  .empty .sticker { width: 52px; height: 52px; flex: none; transform: rotate(-6deg); }
+  .empty p { font-size: .88rem; line-height: 1.6; color: #5f6b62; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- 小动物 -->
+  <symbol id="cat" viewBox="0 0 40 40">
+    <path d="M7 19 L9 4 L19 12 Z M33 19 L31 4 L21 12 Z" fill="#ffb38a"/>
+    <path d="M10 15 L11 8 L15 12 Z M30 15 L29 8 L25 12 Z" fill="#ffd9c4"/>
+    <circle cx="20" cy="23" r="14" fill="#ffb38a"/>
+    <circle cx="14.5" cy="22" r="2" fill="#3b2f2f"/><circle cx="25.5" cy="22" r="2" fill="#3b2f2f"/>
+    <ellipse cx="11" cy="27" rx="2.6" ry="1.6" fill="#ff8f8f" opacity=".6"/><ellipse cx="29" cy="27" rx="2.6" ry="1.6" fill="#ff8f8f" opacity=".6"/>
+    <path d="M18.5 25.5 h3 l-1.5 1.7 z" fill="#3b2f2f"/>
+    <path d="M20 27.2 q-1.6 2 -3.2 .6 M20 27.2 q1.6 2 3.2 .6" stroke="#3b2f2f" stroke-width="1" fill="none" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="bear" viewBox="0 0 40 40">
+    <circle cx="9" cy="11" r="6" fill="#c69c72"/><circle cx="31" cy="11" r="6" fill="#c69c72"/>
+    <circle cx="9" cy="11" r="3" fill="#e8c9a6"/><circle cx="31" cy="11" r="3" fill="#e8c9a6"/>
+    <circle cx="20" cy="23" r="14" fill="#c69c72"/>
+    <ellipse cx="20" cy="27.5" rx="6.5" ry="5" fill="#f1dcc3"/>
+    <circle cx="14" cy="21" r="2" fill="#3b2f2f"/><circle cx="26" cy="21" r="2" fill="#3b2f2f"/>
+    <ellipse cx="20" cy="25.8" rx="2.4" ry="1.7" fill="#3b2f2f"/>
+    <ellipse cx="10" cy="26" rx="2.4" ry="1.5" fill="#ff8f8f" opacity=".5"/><ellipse cx="30" cy="26" rx="2.4" ry="1.5" fill="#ff8f8f" opacity=".5"/>
+  </symbol>
+  <symbol id="bunny" viewBox="0 0 40 40">
+    <ellipse cx="14" cy="10" rx="4.5" ry="10" fill="#fff" stroke="#f4b6c9" stroke-width="1.5"/>
+    <ellipse cx="26" cy="10" rx="4.5" ry="10" fill="#fff" stroke="#f4b6c9" stroke-width="1.5"/>
+    <ellipse cx="14" cy="10" rx="2" ry="6.5" fill="#f9cfdc"/><ellipse cx="26" cy="10" rx="2" ry="6.5" fill="#f9cfdc"/>
+    <circle cx="20" cy="26" r="12.5" fill="#fff" stroke="#f4b6c9" stroke-width="1.5"/>
+    <circle cx="15.5" cy="25" r="1.8" fill="#3b2f2f"/><circle cx="24.5" cy="25" r="1.8" fill="#3b2f2f"/>
+    <ellipse cx="12" cy="29.5" rx="2.4" ry="1.5" fill="#ff8fa8" opacity=".55"/><ellipse cx="28" cy="29.5" rx="2.4" ry="1.5" fill="#ff8fa8" opacity=".55"/>
+    <path d="M18.6 28 h2.8 l-1.4 1.5 z" fill="#ff8fa8"/>
+  </symbol>
+  <!-- 线性图标 -->
+  <symbol id="i-fridge" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M6 10h12M9 5.5v2M9 13v3"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M9.5 4 12 6.5 14.5 4M9.5 20 12 17.5 14.5 20"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z M14 7l3 3"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+</svg>
+
+<div class="row">
+
+<!-- ============ 共享冰箱 ============ -->
+<figure>
+<div class="phone"><div class="screen">
+  <button class="switch">Bethnal 合租冰箱 <svg class="ic"><use href="#i-down"/></svg></button>
+  <div class="members">
+    <span class="sticker" title="我"><svg class="ani"><use href="#cat"/></svg></span>
+    <span class="sticker" title="Leo"><svg class="ani"><use href="#bear"/></svg></span>
+    <span class="sticker" title="Mia"><svg class="ani"><use href="#bunny"/></svg></span>
+    <div class="seg"><button class="on">全部</button><button>只看我的</button></div>
+  </div>
+
+  <section class="upload paper">
+    <span class="tape yellow"></span>
+    <div class="head">
+      <div class="tile"><svg class="ic"><use href="#i-receipt"/></svg></div>
+      <div><h3>拍一张购物小票</h3><p>自动认出买了哪些食物、各买了多少，还有购买日期。</p></div>
+    </div>
+    <button class="primary"><svg class="ic"><use href="#i-camera"/></svg>上传小票</button>
+  </section>
+
+  <div class="listhead"><h2>冰箱里的食物</h2><button class="ghost"><svg class="ic"><use href="#i-plus"/></svg>手动添加</button></div>
+
+  <div class="zone chill"><span class="badge"><svg class="ic"><use href="#i-fridge"/></svg></span><h3>冷藏</h3><span class="n">5 样</span></div>
+
+  <div class="receipt paper">
+    <span class="tape pink"></span>
+    <div class="rh">12月20日 购买 <span class="when">今天</span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#cat"/></svg></span><span class="name">半脱脂牛奶<small>2 品脱</small></span><span class="exp"><b>12/24</b>到期</span><span class="acts"><button aria-label="编辑"><svg class="ic"><use href="#i-pen"/></svg></button><button aria-label="删除"><svg class="ic"><use href="#i-bin"/></svg></button></span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#cat"/></svg></span><span class="name">切达奶酪<small>1 块</small></span><span class="exp"><b>1/22</b>到期</span><span class="acts"><button aria-label="编辑"><svg class="ic"><use href="#i-pen"/></svg></button><button aria-label="删除"><svg class="ic"><use href="#i-bin"/></svg></button></span></div>
+  </div>
+
+  <div class="receipt paper">
+    <div class="rh">12月18日 购买 <span class="when old">2 天前</span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#bunny"/></svg></span><span class="name">希腊酸奶<small>1 盒 · Mia 的</small></span><span class="exp"><b>12/26</b>到期</span><span class="acts"></span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#bunny"/></svg></span><span class="name">嫩菠菜<small>1 袋 · Mia 的</small></span><span class="exp none">未填日期</span><span class="acts"></span></div>
+  </div>
+
+  <div class="receipt paper">
+    <div class="rh">12月15日 购买 <span class="when old">5 天前</span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#bear"/></svg></span><span class="name">鸡蛋<small>6 个 · Leo 的</small></span><span class="exp"><b>1/10</b>到期</span><span class="acts"></span></div>
+  </div>
+
+  <div class="zone frz"><span class="badge"><svg class="ic"><use href="#i-snow"/></svg></span><h3>冷冻</h3><span class="n">3 样</span></div>
+
+  <div class="receipt paper">
+    <span class="tape blue"></span>
+    <div class="rh">12月20日 购买 <span class="when">今天</span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#cat"/></svg></span><span class="name">牛肉馅<small>500 g</small></span><span class="exp"><b>3/20</b>到期</span><span class="acts"><button aria-label="编辑"><svg class="ic"><use href="#i-pen"/></svg></button><button aria-label="删除"><svg class="ic"><use href="#i-bin"/></svg></button></span></div>
+  </div>
+  <div class="receipt paper">
+    <div class="rh">12月18日 购买 <span class="when old">2 天前</span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#bunny"/></svg></span><span class="name">三文鱼柳<small>2 块 · Mia 的</small></span><span class="exp"><b>3/18</b>到期</span><span class="acts"></span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#bear"/></svg></span><span class="name">鸡腿肉<small>500 g · Leo 的</small></span><span class="exp"><b>9/18</b>到期</span><span class="acts"></span></div>
+  </div>
+</div></div>
+<figcaption>合租冰箱：自己的东西可以编辑、删除，室友的只能看。每张"小票"是同一天买的东西。</figcaption>
+</figure>
+
+<!-- ============ 个人冰箱 + 空状态 ============ -->
+<figure>
+<div class="phone"><div class="screen">
+  <button class="switch">我的冰箱 <svg class="ic"><use href="#i-down"/></svg></button>
+
+  <section class="upload paper">
+    <span class="tape yellow"></span>
+    <div class="head">
+      <div class="tile"><svg class="ic"><use href="#i-receipt"/></svg></div>
+      <div><h3>拍一张购物小票</h3><p>自动认出买了哪些食物、各买了多少，还有购买日期。</p></div>
+    </div>
+    <button class="primary"><svg class="ic"><use href="#i-camera"/></svg>上传小票</button>
+  </section>
+
+  <div class="listhead"><h2>冰箱里的食物</h2><button class="ghost"><svg class="ic"><use href="#i-plus"/></svg>手动添加</button></div>
+
+  <div class="zone chill"><span class="badge"><svg class="ic"><use href="#i-fridge"/></svg></span><h3>冷藏</h3><span class="n">1 样</span></div>
+  <div class="receipt paper">
+    <span class="tape pink"></span>
+    <div class="rh">12月20日 购买 <span class="when">今天</span></div>
+    <div class="item"><span class="sticker"><svg class="ani"><use href="#cat"/></svg></span><span class="name">牛油果<small>2 个</small></span><span class="exp"><b>12/23</b>到期</span><span class="acts"><button aria-label="编辑"><svg class="ic"><use href="#i-pen"/></svg></button><button aria-label="删除"><svg class="ic"><use href="#i-bin"/></svg></button></span></div>
+  </div>
+
+  <div class="zone frz"><span class="badge"><svg class="ic"><use href="#i-snow"/></svg></span><h3>冷冻</h3><span class="n">0 样</span></div>
+  <div class="empty">
+    <span class="sticker"><svg class="ani"><use href="#cat"/></svg></span>
+    <p>冷冻区还是空的。添加或编辑食物时，把存放方式选成"冷冻"，它就会出现在这里。</p>
+  </div>
+</div></div>
+<figcaption>个人冰箱：没有成员栏；冷冻区为空时的样子。</figcaption>
+</figure>
+
+</div>
+</body>
+</html>
