@@ -17,7 +17,7 @@ export async function sendMail(mail: Mail): Promise<void> {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: process.env.MAIL_FROM || "冰箱管家 <onboarding@resend.dev>",
+      from: process.env.MAIL_FROM || "老大别囤了 <onboarding@resend.dev>",
       to: [mail.to],
       subject: mail.subject,
       html: mail.html,
@@ -30,10 +30,10 @@ export async function sendMail(mail: Mail): Promise<void> {
 export function resetPasswordMail(to: string, link: string): Mail {
   return {
     to,
-    subject: "重设你的冰箱管家密码",
+    subject: "重设你的老大别囤了密码",
     text: `点这个链接重设密码（1 小时内有效，只能用一次）：\n${link}\n\n如果不是你本人操作，忽略这封邮件就好，密码不会变。`,
     html: `<div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#2b2b2b">
-<p>你好！点下面的按钮重设冰箱管家的密码：</p>
+<p>你好！点下面的按钮重设老大别囤了的密码：</p>
 <p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#2f6f4f;color:#fff;border-radius:999px;text-decoration:none">重设密码</a></p>
 <p style="color:#777;font-size:13px">链接 1 小时内有效，只能用一次。如果不是你本人操作，忽略这封邮件就好，密码不会变。</p>
 </div>`,

@@ -85,7 +85,7 @@ function Home() {
           </div>
           <div>
             <h2 className="h-card">拍一张购物小票</h2>
-            <p>自动认出买了哪些食物、各买了多少，还有购买日期。</p>
+            <p>让本囤帮你瞧瞧你又买了什么</p>
           </div>
         </div>
         <Link href="/upload" className="btn btn-primary btn-block">

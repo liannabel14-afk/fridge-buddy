@@ -10,7 +10,7 @@ export function AuthShell({ children, foot }: { children: React.ReactNode; foot?
           <Sticker animal="bear" />
           <Sticker animal="bunny" />
         </div>
-        <h1>冰箱管家</h1>
+        <h1>老大别囤了</h1>
         <p>拍张小票，冰箱里有什么、是谁的，一眼就清楚。</p>
       </div>
       <section className="card paper">

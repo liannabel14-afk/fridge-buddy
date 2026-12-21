@@ -1,6 +1,6 @@
 {
-  "name": "冰箱管家",
-  "short_name": "冰箱管家",
+  "name": "老大别囤了",
+  "short_name": "老大别囤了",
   "description": "拍一张超市小票，记下冰箱里有什么、是谁的、什么时候过期。",
   "start_url": "/",
   "scope": "/",

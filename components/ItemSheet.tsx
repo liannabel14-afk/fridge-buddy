@@ -124,7 +124,7 @@ export function ItemSheet({
   } else if (storage === "frozen") {
     expiryHint = "这类食物冷冻能放多久因东西而异，自己填一个日期吧。";
   } else {
-    expiryHint = "照着包装上的 use-by 日期填，也可以不填。";
+    expiryHint = "";
   }
 
   return (
@@ -216,7 +216,7 @@ export function ItemSheet({
                 setAutoFilled(false);
               }}
             />
-            <p className="hint">{expiryHint}</p>
+            {expiryHint && <p className="hint">{expiryHint}</p>}
           </label>
 
           {expiry && (

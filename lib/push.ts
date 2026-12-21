@@ -47,7 +47,7 @@ export async function enablePush(): Promise<void> {
   if (state === "ios-needs-home-screen") throw new Error("iPhone 要先把网站添加到主屏幕，再从主屏幕图标打开");
   if (state === "unsupported") throw new Error("这个浏览器不支持通知，换 Chrome 或 Safari 试试");
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error("没有拿到通知权限，可以在手机设置里允许冰箱管家发通知");
+  if (permission !== "granted") throw new Error("没有拿到通知权限，可以在手机设置里允许老大别囤了发通知");
   const keyRes = await fetch("/api/push", { cache: "no-store" });
   const { publicKey } = (await keyRes.json().catch(() => ({}))) as { publicKey?: string | null };
   if (!publicKey) throw new Error("网站还没配置通知，暂时打不开");

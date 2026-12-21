@@ -13,7 +13,7 @@ export function usePushState() {
   return [state, setState] as const;
 }
 
-const HOME_SCREEN_TIP = "iPhone 要先在 Safari 里点底部的分享按钮 → 添加到主屏幕，然后从主屏幕的冰箱管家图标打开，才能收到通知。";
+const HOME_SCREEN_TIP = "iPhone 要先在 Safari 里点底部的分享按钮 → 添加到主屏幕，然后从主屏幕的老大别囤了图标打开，才能收到通知。";
 
 /** 编辑面板里：用户打开了"快过期提醒我"，但这台设备还收不到通知时，提示一下 */
 export function PushInlineHint() {
@@ -23,7 +23,7 @@ export function PushInlineHint() {
   if (state === null || state === "on") return null;
   if (state === "ios-needs-home-screen") return <p className="hint">{HOME_SCREEN_TIP}</p>;
   if (state === "unsupported") return <p className="hint">这个浏览器收不到通知，换一台手机或浏览器打开通知就行。</p>;
-  if (state === "denied") return <p className="hint">你之前拒绝了通知，要在手机设置里允许冰箱管家发通知。</p>;
+  if (state === "denied") return <p className="hint">你之前拒绝了通知，要在手机设置里允许老大别囤了发通知。</p>;
   return (
     <div className="push-inline">
       <span>这台设备还没打开通知，打开后才收得到。</span>
@@ -111,7 +111,7 @@ export function PushPanel({ onMessage }: { onMessage: (msg: string) => void }) {
           {state === "ios-needs-home-screen"
             ? HOME_SCREEN_TIP
             : state === "denied"
-              ? "你之前拒绝了通知。要在手机的设置里找到冰箱管家（或浏览器），允许发通知，再回来刷新。"
+              ? "你之前拒绝了通知。要在手机的设置里找到老大别囤了（或浏览器），允许发通知，再回来刷新。"
               : "这个浏览器收不到通知。安卓用 Chrome，iPhone 把网站添加到主屏幕后就能收。"}
         </p>
       )}
