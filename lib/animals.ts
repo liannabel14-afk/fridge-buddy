@@ -12,6 +12,3 @@ export const ANIMAL_NAME: Record<Animal, string> = {
   hamster: "仓鼠",
 };
 
-export function animalForIndex(i: number): Animal {
-  return ANIMAL_ORDER[i % ANIMAL_ORDER.length];
-}

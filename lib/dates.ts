@@ -15,14 +15,6 @@ export function today(): string {
   return toISODate(new Date());
 }
 
-export function addDays(iso: string, n: number): string {
-  const d = parseISODate(iso);
-  d.setDate(d.getDate() + n);
-  return toISODate(d);
-}
-
-export { addMonths } from "./shelfLife";
-
 /** 12月20日 */
 export function formatCN(iso: string): string {
   const d = parseISODate(iso);

@@ -78,15 +78,6 @@ export async function joinByCode(userId: string, code: string): Promise<JoinResu
   });
 }
 
-/** 冰箱一共有几个成员（测试和设置页用） */
-export async function memberCount(fridgeId: string): Promise<number> {
-  const [r] = await getDb()
-    .select({ n: sql<number>`count(*)::int` })
-    .from(schema.fridgeMembers)
-    .where(eq(schema.fridgeMembers.fridgeId, fridgeId));
-  return r?.n ?? 0;
-}
-
 export type LeaveResult =
   | { status: "left"; deletedItems: number; fridgeDeleted: boolean }
   | { status: "not_member" }
