@@ -1,0 +1,165 @@
+"use client";
+
+// 冰箱清单（首页）：PRD 2.5
+
+import Link from "next/link";
+import { useState } from "react";
+import { Sticker } from "@/components/AnimalArt";
+import { AuthGate } from "@/components/AuthGate";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { FridgeSwitcher } from "@/components/FridgeSwitcher";
+import { ZoneSection } from "@/components/FoodList";
+import { Icon } from "@/components/Icon";
+import { ItemSheet, blankDraft } from "@/components/ItemSheet";
+import { useToast } from "@/components/Toast";
+import { useStore } from "@/lib/store";
+import type { Item } from "@/lib/types";
+
+export default function Page() {
+  return (
+    <AuthGate>
+      <Home />
+    </AuthGate>
+  );
+}
+
+function Home() {
+  const store = useStore();
+  const { currentFridge: fridge, items, user, meIn } = store;
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [switcher, setSwitcher] = useState(false);
+  const [editing, setEditing] = useState<Item | "new" | null>(null);
+  const [deleting, setDeleting] = useState<Item | null>(null);
+  const toast = useToast();
+
+  const me = meIn(fridge);
+  const myId = user!.id;
+  const shared = fridge.type === "shared";
+  const inFridge = items.filter((i) => i.fridge_id === fridge.id && (!shared || !onlyMine || i.owner_id === myId));
+  const chilled = inFridge.filter((i) => i.storage === "chilled");
+  const frozen = inFridge.filter((i) => i.storage === "frozen");
+  const shown = fridge.members.slice(0, 5);
+  const extra = fridge.members.length - shown.length;
+
+  return (
+    <main className="app">
+      <button className="switch h-fridge" onClick={() => setSwitcher(true)} aria-haspopup="dialog">
+        {fridge.name} <Icon name="down" />
+      </button>
+
+      {shared && (
+        <div className="members">
+          <Link href="/settings" className="member-stack" aria-label={`${fridge.members.length} 位成员，打开冰箱设置`}>
+            {shown.map((m) => (
+              <Sticker key={m.user_id} animal={m.animal} title={m.user_id === myId ? "我" : m.display_name} />
+            ))}
+            {extra > 0 && <span className="more">+{extra}</span>}
+          </Link>
+          <div className="seg" role="group" aria-label="筛选">
+            <button aria-pressed={!onlyMine} onClick={() => setOnlyMine(false)}>
+              全部
+            </button>
+            <button aria-pressed={onlyMine} onClick={() => setOnlyMine(true)}>
+              只看我的
+            </button>
+          </div>
+        </div>
+      )}
+
+      <section className="upload card paper dashed">
+        <span className="tape yellow tl" aria-hidden="true" />
+        <div className="head">
+          <div className="tile" aria-hidden="true">
+            <Icon name="receipt" />
+          </div>
+          <div>
+            <h2 className="h-card">拍一张购物小票</h2>
+            <p>自动认出买了哪些食物、各买了多少，还有购买日期。</p>
+          </div>
+        </div>
+        <Link href="/upload" className="btn btn-primary btn-block">
+          <Icon name="camera" />
+          上传小票
+        </Link>
+      </section>
+
+      <div className="listhead">
+        <h2 className="h-block">冰箱里的食物</h2>
+        <button className="btn btn-secondary btn-sm" onClick={() => setEditing("new")}>
+          <Icon name="plus" />
+          手动添加
+        </button>
+      </div>
+
+      {(["chilled", "frozen"] as const).map((s) => (
+        <ZoneSection
+          key={s}
+          storage={s}
+          items={s === "chilled" ? chilled : frozen}
+          fridge={fridge}
+          myId={myId}
+          myAnimal={me?.animal ?? "cat"}
+          onEdit={(it) => setEditing(it)}
+          onDelete={(it) => setDeleting(it)}
+        />
+      ))}
+
+      <DemoBar />
+
+      {switcher && <FridgeSwitcher onClose={() => setSwitcher(false)} />}
+
+      {editing === "new" && (
+        <ItemSheet
+          title="手动添加"
+          initial={blankDraft()}
+          onClose={() => setEditing(null)}
+          onSave={(d) => {
+            store.addItem(fridge.id, d);
+            setEditing(null);
+            toast.show(`${d.name} 放进冰箱了`);
+          }}
+        />
+      )}
+      {editing && editing !== "new" && (
+        <ItemSheet
+          title="编辑食物"
+          initial={editing}
+          onClose={() => setEditing(null)}
+          onSave={(d) => {
+            store.updateItem(editing.id, d);
+            setEditing(null);
+          }}
+          onRemove={() => {
+            store.deleteItem(editing.id);
+            setEditing(null);
+            toast.show(`${editing.name} 移出冰箱了`);
+          }}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="确定要删除吗？"
+          body={`${deleting.name}会从冰箱里移除。`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            store.deleteItem(deleting.id);
+            setDeleting(null);
+          }}
+        />
+      )}
+      {toast.node}
+    </main>
+  );
+}
+
+/** 前端阶段的演示工具，接上后端后删掉 */
+function DemoBar() {
+  const { resetDemo, logout } = useStore();
+  return (
+    <div className="demo-bar">
+      <span>演示数据</span>
+      <button onClick={resetDemo}>重置</button>
+      <button onClick={logout}>退出登录</button>
+    </div>
+  );
+}

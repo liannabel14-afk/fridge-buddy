@@ -1,0 +1,30 @@
+import type { Metadata, Viewport } from "next";
+import { StoreProvider } from "@/lib/store";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "冰箱管家",
+  description: "拍一张超市小票，记下冰箱里有什么、是谁的、什么时候过期。",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#e3f0e5",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="zh-CN">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+      </head>
+      <body>
+        <StoreProvider>{children}</StoreProvider>
+      </body>
+    </html>
+  );
+}
