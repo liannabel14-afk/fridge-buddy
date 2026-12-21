@@ -23,7 +23,7 @@ OCR 会有错字、漏字、错位（比如 0 和 O、1 和 l、5 和 S 混淆�
 规则：
 1. 只要食物和饮料。去掉纸巾、厨房纸、洗洁精、洗衣液、洗发水、购物袋（BAG/CARRIER BAG）、电池等非食物；也去掉价格、折扣（Clubcard price、Nectar price、SAVING、PROMO）、小计、合计、找零、付款方式、积分等行。
 2. 小票上的商品名常有缩写，先还原成完整英文再翻译成简短自然的中文名。例如 SEMI SKMD MLK → semi-skimmed milk → 半脱脂牛奶；CHKN BRST FLLTS → chicken breast fillets → 鸡胸肉；BNLS → boneless；ORG → organic。
-3. receipt_text 原样抄小票上这一行的商品名（不含价格）。
+3. receipt_text 原样抄小票上这一行的商品名（不含价格）；english 写还原后的完整英文；name 写中文名（一定要是中文，品牌名和规格如 4PT、500G 不用放进 name）。
 4. quantity：买了几件。小票写了 "2 x" 或同一商品连续出现几行，就合成一行并写总数；按重量卖的（例如 0.456 kg）写重量数值，unit 写 kg。默认 1。
 5. unit：中文量词或计量单位，比如 瓶、盒、袋、包、个、块、根、罐、kg、g。看不出就留空字符串。
 6. category 只能是：red_meat（整块的牛羊猪肉、牛排、猪排、羊排）、mince（肉馅、香肠、汉堡肉饼）、poultry（鸡鸭火鸡等禽肉）、fish（鱼、鱼排）、seafood（虾、贝、蟹、鱿鱼等）、other（其他所有，包括熟食火腿、培根、素食肉）。
@@ -42,10 +42,11 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["name", "receipt_text", "quantity", "unit", "category"],
+        required: ["receipt_text", "english", "name", "quantity", "unit", "category"],
         properties: {
-          name: { type: "string" },
-          receipt_text: { type: "string" },
+          receipt_text: { type: "string", description: "小票上这一行的商品名原文" },
+          english: { type: "string", description: "还原缩写后的完整英文名，例如 semi-skimmed milk" },
+          name: { type: "string", description: "简短自然的中文名（必须是中文，不要英文），例如 半脱脂牛奶" },
           quantity: { type: "number" },
           unit: { type: "string" },
           category: { type: "string", enum: CATEGORIES },
