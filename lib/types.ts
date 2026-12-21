@@ -1,4 +1,4 @@
-// 数据结构：和 PRD 第 4 节一致（前端阶段用 mock 数据）
+// 数据结构：和 PRD 第 4 节一致
 
 export type Animal = "cat" | "bear" | "bunny" | "penguin" | "dog" | "hamster";
 
