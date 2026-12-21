@@ -15,6 +15,18 @@ export const FROZEN_MONTHS: Record<Category, number | null> = {
   other: null,
 };
 
+/** 类别的中文名（编辑面板里选） */
+export const CATEGORY_NAME: Record<Category, string> = {
+  red_meat: "整块肉",
+  mince: "肉馅香肠",
+  poultry: "禽类",
+  fish: "鱼类",
+  seafood: "虾贝类",
+  other: "其他",
+};
+
+export const CATEGORY_ORDER: Category[] = ["other", "red_meat", "mince", "poultry", "fish", "seafood"];
+
 function daysInMonth(y: number, m: number): number {
   return new Date(Date.UTC(y, m, 0)).getUTCDate(); // m 是 1–12
 }

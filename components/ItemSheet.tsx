@@ -5,8 +5,8 @@
 
 import { useState } from "react";
 import { today } from "@/lib/dates";
-import { FROZEN_MONTHS, expiryAfterStorageChange } from "@/lib/shelfLife";
-import type { ItemDraft, Storage } from "@/lib/types";
+import { CATEGORY_NAME, CATEGORY_ORDER, FROZEN_MONTHS, expiryAfterStorageChange } from "@/lib/shelfLife";
+import type { Category, ItemDraft, Storage } from "@/lib/types";
 import { BottomSheet } from "./BottomSheet";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
@@ -41,6 +41,7 @@ export function ItemSheet({
   const [qtyText, setQtyText] = useState(fmtQty(initial.quantity));
   const [unit, setUnit] = useState(initial.unit ?? "");
   const [storage, setStorage] = useState<Storage>(initial.storage);
+  const [category, setCategory] = useState<Category>(initial.category);
   const [expiry, setExpiry] = useState(initial.expiry_date ?? "");
   const [autoFilled, setAutoFilled] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; qty?: string }>({});
@@ -55,7 +56,7 @@ export function ItemSheet({
   }
 
   const qty = Number(qtyText);
-  const frozenMonths = FROZEN_MONTHS[initial.category];
+  const frozenMonths = FROZEN_MONTHS[category];
   const frozenFrom = existing ? today() : initial.purchase_date;
   const fromLabel = existing || frozenFrom === today() ? "今天" : "购买日期";
 
@@ -73,9 +74,20 @@ export function ItemSheet({
   function changeStorage(s: Storage) {
     if (s === storage) return;
     setStorage(s);
-    const next = expiryAfterStorageChange(s, initial.category, expiry || undefined, frozenFrom);
+    const next = expiryAfterStorageChange(s, category, expiry || undefined, frozenFrom);
     setExpiry(next ?? "");
     setAutoFilled(s === "frozen" && !!frozenMonths);
+  }
+
+  // 已经是冷冻时换类别：按新类别重新算默认过期日期（其他类别清空）
+  function changeCategory(c: Category) {
+    if (c === category) return;
+    setCategory(c);
+    if (storage === "frozen") {
+      const next = expiryAfterStorageChange("frozen", c, expiry || undefined, frozenFrom);
+      setExpiry(next ?? "");
+      setAutoFilled(!!FROZEN_MONTHS[c]);
+    }
   }
 
   function save() {
@@ -93,6 +105,7 @@ export function ItemSheet({
     track(onSave({
       ...initial,
       name: name.trim(),
+      category,
       quantity: qty,
       unit: unit.trim() || undefined,
       storage,
@@ -163,6 +176,18 @@ export function ItemSheet({
               />
             </div>
             {errors.qty && <p className="err">{errors.qty}</p>}
+          </div>
+
+          <div className="field">
+            <span className="label" id="cat-label">类别</span>
+            <div className="seg cats" role="group" aria-labelledby="cat-label">
+              {CATEGORY_ORDER.map((c) => (
+                <button type="button" key={c} aria-pressed={category === c} onClick={() => changeCategory(c)}>
+                  {CATEGORY_NAME[c]}
+                </button>
+              ))}
+            </div>
+            <p className="hint">肉、禽、鱼、虾贝类放冷冻时，会按类别自动填一个过期日期。</p>
           </div>
 
           <div className="field">

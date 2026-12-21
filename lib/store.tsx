@@ -43,6 +43,7 @@ function itemBody(d: ItemDraft) {
     name: d.name,
     quantity: d.quantity,
     unit: d.unit ?? "",
+    category: d.category,
     storage: d.storage,
     expiry_date: d.expiry_date ?? null,
   };
@@ -142,7 +143,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const { item } = await api<{ item: Item }>("/api/items", "POST", {
       ...itemBody(d),
       fridge_id: fridgeId,
-      category: d.category,
       purchase_date: d.purchase_date,
       receipt_text: d.receipt_text,
     });
