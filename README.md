@@ -118,11 +118,12 @@ npm test   # 单元测试（node --test，不需要装别的包）
 
 ## 小票识别（issue #7）
 
-- **模型：Claude（Anthropic API）**，默认 `claude-opus-5-5`，用官方 SDK `@anthropic-ai/sdk` 调用，要求按 JSON Schema 返回结构化结果（中文名、小票原文、数量、单位、类别、购买日期）。想省钱可以设 `AI_MODEL=claude-sonnet-5-5`。打开了服务端兜底（`fallbacks: "default"`）：万一模型拒答会自动换模型重试。
-- **接口**：`POST /api/receipts`（multipart，字段 `image`，可选 `today`）。只识别不保存，保存在 #8。图片只在内存里，用完就丢，不存数据库也不存文件。
-- 前端先把照片缩到长边 2000px 的 JPEG 再上传（一般几百 KB），服务端只收 JPG/PNG/WebP/GIF、最多 5 MB。
-- 读不到小票日期就用用户手机上的"今天"；模型出错、拒答、返回不是 JSON，一律提示"没认出来，请重拍或手动添加"，详细原因打在服务器日志里。
-- 环境变量：`ANTHROPIC_API_KEY`（在 [Claude Console](https://platform.claude.com) 创建），可选 `AI_MODEL`。只放在服务端环境变量里，前端拿不到。
+方案（Jasmine 2026-12-21 选定）：**手机上 OCR + 便宜的小模型整理**。
+
+1. 手机浏览器里用 [Tesseract.js](https://github.com/naptha/tesseract.js) 把小票照片读成英文文字（`lib/ocr.ts`）。照片先缩到长边 2000px、转灰度加对比度。**照片不上传**。第一次使用会从 jsDelivr CDN 下载识别引擎和英文字库（约 5 MB），之后浏览器缓存。
+2. 只把文字发给 `POST /api/receipts`（JSON `{ text, today }`），服务端用 **Claude Haiku（`claude-haiku-5-5`）** 按 JSON Schema 整理：还原缩写、翻成中文、去掉非食物和价格行、判断类别、读购买日期。每张小票成本不到 1 便士。想换模型就设 `AI_MODEL`。
+3. 读不到小票日期用手机上的"今天"；OCR 读出的字太少、模型出错、返回不是 JSON，一律提示"没认出来，请重拍或手动添加"，详细原因打在服务器日志里。只识别不保存，保存在 #8。
+- 环境变量：`ANTHROPIC_API_KEY`（在 [Claude Console](https://platform.claude.com) 创建），可选 `AI_MODEL`。只放在服务端，前端拿不到。
 
 ## 确认页保存（issue #8）
 

@@ -162,6 +162,13 @@ export default function LoginPage() {
           {busy ? "请稍等…" : mode === "login" ? "登录" : "注册并进入冰箱"}
         </button>
       </form>
+
+      <p className="switch-mode">
+        {mode === "login" ? "还没有账号？" : "已经有账号了？"}
+        <button type="button" onClick={() => go(mode === "login" ? "register" : "login")}>
+          {mode === "login" ? "注册一个" : "去登录"}
+        </button>
+      </p>
     </AuthShell>
   );
 }
