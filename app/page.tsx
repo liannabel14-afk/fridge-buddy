@@ -163,13 +163,12 @@ function Home() {
   );
 }
 
-/** 前端阶段的演示工具，接上后端后删掉 */
+/** 页面底部：退出登录（设计稿里还没有专门的位置，先放这里） */
 function DemoBar() {
-  const { resetDemo, logout } = useStore();
+  const { logout, user } = useStore();
   return (
     <div className="demo-bar">
-      <span>演示数据</span>
-      <button onClick={resetDemo}>重置</button>
+      <span>{user?.email}</span>
       <button onClick={logout}>退出登录</button>
     </div>
   );

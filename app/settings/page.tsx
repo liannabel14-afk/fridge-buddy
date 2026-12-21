@@ -32,6 +32,7 @@ function Settings() {
   const [code, setCode] = useState("");
   const [codeErr, setCodeErr] = useState("");
   const [leaving, setLeaving] = useState(false);
+  const [busy, setBusy] = useState<"create" | "join" | null>(null);
   const createRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -53,23 +54,39 @@ function Settings() {
     }
   }
 
-  function create(e: React.FormEvent) {
+  async function create(e: React.FormEvent) {
     e.preventDefault();
-    if (!newName.trim()) return setNameErr("给冰箱起个名字，比如\u201c Bethnal 合租冰箱\u201d");
-    const f = store.createFridge(newName);
-    setNewName("");
-    setNameErr("");
-    toast.show(`建好了！邀请码 ${f.invite_code}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (busy) return;
+    if (!newName.trim()) return setNameErr("给冰箱起个名字，比如\u201cBethnal 合租冰箱\u201d");
+    setBusy("create");
+    try {
+      const inviteCode = await store.createFridge(newName.trim());
+      setNewName("");
+      setNameErr("");
+      toast.show(`建好了！邀请码 ${inviteCode}`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setNameErr(err instanceof Error ? err.message : "出错了，稍后再试");
+    } finally {
+      setBusy(null);
+    }
   }
 
-  function join(e: React.FormEvent) {
+  async function join(e: React.FormEvent) {
     e.preventDefault();
-    const r = store.joinFridge(code);
-    if (r === "not_found") return setCodeErr("邀请码不存在");
-    setCodeErr("");
-    setCode("");
-    router.push("/");
+    if (busy) return;
+    setBusy("join");
+    try {
+      const r = await store.joinFridge(code);
+      if (r === "not_found") return setCodeErr("邀请码不存在");
+      setCodeErr("");
+      setCode("");
+      router.push("/");
+    } catch (err) {
+      setCodeErr(err instanceof Error ? err.message : "出错了，稍后再试");
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
@@ -130,12 +147,12 @@ function Settings() {
                 aria-invalid={!!codeErr}
                 style={{ letterSpacing: code ? ".18em" : undefined }}
               />
-              <button className="btn btn-secondary" disabled={code.trim().length < 6}>
+              <button className="btn btn-secondary" disabled={code.trim().length < 6 || busy === "join"}>
                 <Icon name="key" />
                 加入
               </button>
             </div>
-            {codeErr ? <p className="err">{codeErr}</p> : <p className="hint">演示：输入 JOIN42 可以加入一个新冰箱。</p>}
+            {codeErr && <p className="err">{codeErr}</p>}
           </label>
         </form>
       </section>
@@ -158,7 +175,7 @@ function Settings() {
                 }}
                 aria-invalid={!!nameErr}
               />
-              <button className="btn btn-secondary">
+              <button className="btn btn-secondary" disabled={busy === "create"}>
                 <Icon name="plus" />
                 新建
               </button>
@@ -183,10 +200,15 @@ function Settings() {
           body={`你在这个冰箱里的 ${myCount} 样东西会被删除。${lastOne ? "你是最后一个成员，这个冰箱也会一起删除。" : ""}`}
           confirmLabel="退出"
           onCancel={() => setLeaving(false)}
-          onConfirm={() => {
-            store.leaveFridge(fridge.id);
-            setLeaving(false);
-            router.push("/");
+          onConfirm={async () => {
+            try {
+              await store.leaveFridge(fridge.id);
+              setLeaving(false);
+              router.push("/");
+            } catch (err) {
+              setLeaving(false);
+              toast.show(err instanceof Error ? err.message : "出错了，稍后再试");
+            }
           }}
         />
       )}
