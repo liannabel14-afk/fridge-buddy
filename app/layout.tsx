@@ -7,7 +7,13 @@ export const metadata: Metadata = {
   description: "拍一张超市小票，记下冰箱里有什么、是谁的、什么时候过期。",
   // 能添加到主屏幕（iPhone 要这样才能收快过期通知，issue #10）
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
+  icons: {
+    icon: [
+      { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   appleWebApp: { capable: true, title: "老大别囤了", statusBarStyle: "default" },
 };
 
