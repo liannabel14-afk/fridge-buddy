@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/PageHead";
 import { useStore } from "@/lib/store";
 import { today } from "@/lib/dates";
+import { readReceiptText } from "@/lib/ocr";
 import type { Animal, ItemDraft } from "@/lib/types";
 
 export default function Page() {
@@ -28,6 +29,7 @@ function Upload() {
   const [reading, setReading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [stage, setStage] = useState<{ step: "ocr" | "ai"; progress: number }>({ step: "ocr", progress: 0 });
   const cameraRef = useRef<HTMLInputElement>(null);
   const albumRef = useRef<HTMLInputElement>(null);
 
@@ -49,11 +51,16 @@ function Upload() {
     if (!file || reading) return;
     setFailed(false);
     setReading(true);
+    setStage({ step: "ocr", progress: 0 });
     try {
-      const form = new FormData();
-      form.append("image", await shrinkImage(file));
-      form.append("today", today());
-      const res = await fetch("/api/receipts", { method: "POST", body: form });
+      // 1) 手机上 OCR 读字（照片不上传）  2) 只把文字发给服务器整理
+      const text = await readReceiptText(file, (p) => setStage({ step: "ocr", progress: p }));
+      setStage({ step: "ai", progress: 1 });
+      const res = await fetch("/api/receipts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, today: today() }),
+      });
       if (!res.ok) throw new Error(String(res.status));
       const data: { rows: ItemDraft[] } = await res.json();
       setDraft({ key: crypto.randomUUID(), fridgeId, rows: data.rows });
@@ -64,7 +71,7 @@ function Upload() {
     }
   }
 
-  if (reading) return <Reading animal={myAnimal} />;
+  if (reading) return <Reading animal={myAnimal} stage={stage} />;
 
   return (
     <main className="app">
@@ -137,7 +144,7 @@ function Upload() {
 }
 
 /** 识别中：你在这个冰箱里的那只小动物捧着小票左右翻看 */
-function Reading({ animal }: { animal: Animal }) {
+function Reading({ animal, stage }: { animal: Animal; stage: { step: "ocr" | "ai"; progress: number } }) {
   return (
     <div className="reading" role="status" aria-live="polite">
       <div className="stage" aria-hidden="true">
@@ -147,28 +154,12 @@ function Reading({ animal }: { animal: Animal }) {
         </div>
       </div>
       <p>识别中…</p>
-      <p className="hint">正在看小票上买了什么，大概要十几秒</p>
+      <p className="hint">
+        {stage.step === "ocr"
+          ? `正在读小票上的字${stage.progress > 0 ? ` ${Math.round(stage.progress * 100)}%` : "…"}`
+          : "正在整理成食物清单…"}
+      </p>
     </div>
   );
-}
-
-/**
- * 手机照片动不动就 5–10 MB：先在浏览器里缩到长边 2000px、转成 JPEG 再上传。
- * 字还看得清，又不会超过 AI 的图片上限和 Vercel 的请求大小上限（4.5 MB）。
- */
-async function shrinkImage(file: File, maxSide = 2000): Promise<Blob> {
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bmp.width * scale);
-    canvas.height = Math.round(bmp.height * scale);
-    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    bmp.close();
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
-    return blob ?? file;
-  } catch {
-    return file; // 浏览器解不了（比如 HEIC）就原样上传，交给服务端判断
-  }
 }
 
