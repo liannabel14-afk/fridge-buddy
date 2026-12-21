@@ -95,8 +95,9 @@ a { color: inherit; text-decoration: none; }
 .icon-btn .ic { width: 17px; height: 17px; }
 
 /* ---------- 分段控件 ---------- */
-.seg { display: flex; padding: 3px; border-radius: 99px; background: rgba(255, 253, 245, .85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06); }
+.seg { position: relative; display: flex; padding: 3px; border-radius: 99px; background: rgba(255, 253, 245, .85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06); }
 .seg button { flex: 1; padding: 5px 12px; min-height: 32px; border-radius: 99px; font-size: .84rem; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.seg button { position: relative; z-index: 1; transition: color .25s ease; }
 .seg button[aria-pressed="true"] { background: var(--butter); color: var(--ink); font-weight: 600; box-shadow: 0 1px 0 rgba(0, 0, 0, .08); }
 .seg.lg button { min-height: 42px; font-size: .92rem; }
 .item.bad { outline: 2px solid #d9534f; outline-offset: 2px; border-radius: 10px; background: #fdecec; }
@@ -104,6 +105,13 @@ a { color: inherit; text-decoration: none; }
 .seg.cats button { min-height: 36px; padding: 5px 6px; }
 .seg.storage button[aria-pressed="true"].chilled { background: #fbd9e0; color: #a3405a; }
 .seg.storage button[aria-pressed="true"].frozen { background: #d3e9f7; color: #2f6c96; }
+/* 滑动色块：有了它，按钮本身就不再上底色 */
+.seg-pill { position: absolute; top: 0; left: 0; border-radius: 99px; background: var(--butter); box-shadow: 0 1px 0 rgba(0, 0, 0, .08); pointer-events: none; }
+.seg-pill.animate { transition: transform .32s cubic-bezier(.3, .7, .2, 1), width .32s cubic-bezier(.3, .7, .2, 1), background-color .32s ease; }
+.seg-pill.chilled { background: #fbd9e0; }
+.seg-pill.frozen { background: #d3e9f7; }
+.seg:has(> .seg-pill) button[aria-pressed="true"] { background: transparent !important; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .seg-pill.animate { transition: none; } }
 .seg.storage .ic { width: 17px; height: 17px; }
 
 /* ---------- 贴纸 ---------- */

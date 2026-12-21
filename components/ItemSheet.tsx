@@ -11,6 +11,7 @@ import { BottomSheet } from "./BottomSheet";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { PushInlineHint } from "./PushPanel";
+import { SegPill } from "@/components/SegPill";
 
 export function blankDraft(): ItemDraft {
   return { name: "", category: "other", quantity: 1, unit: "", storage: "chilled", purchase_date: today() };
@@ -184,6 +185,7 @@ export function ItemSheet({
           <div className="field">
             <span className="label" id="cat-label">类别</span>
             <div className="seg cats" role="group" aria-labelledby="cat-label">
+              <SegPill />
               {CATEGORY_ORDER.map((c) => (
                 <button type="button" key={c} aria-pressed={category === c} onClick={() => changeCategory(c)}>
                   {CATEGORY_NAME[c]}
@@ -196,6 +198,7 @@ export function ItemSheet({
           <div className="field">
             <span className="label" id="storage-label">存放方式</span>
             <div className="seg lg storage" role="group" aria-labelledby="storage-label">
+              <SegPill />
               <button type="button" className="chilled" aria-pressed={storage === "chilled"} onClick={() => changeStorage("chilled")}>
                 <Icon name="fridge" />冷藏
               </button>

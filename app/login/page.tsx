@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthShell, GoogleMark, postJson } from "@/components/AuthShell";
 import { useStore } from "@/lib/store";
+import { SegPill } from "@/components/SegPill";
 
 type Mode = "login" | "register" | "forgot";
 
@@ -98,6 +99,7 @@ export default function LoginPage() {
   return (
     <AuthShell>
       <div className="seg lg" role="group" aria-label="登录或注册">
+              <SegPill />
         <button type="button" aria-pressed={mode === "login"} onClick={() => go("login")}>
           登录
         </button>

@@ -14,6 +14,7 @@ import { ItemSheet, blankDraft } from "@/components/ItemSheet";
 import { useToast } from "@/components/Toast";
 import { useStore } from "@/lib/store";
 import type { Item } from "@/lib/types";
+import { SegPill } from "@/components/SegPill";
 
 export default function Page() {
   return (
@@ -67,6 +68,7 @@ function Home() {
             {extra > 0 && <span className="more">+{extra}</span>}
           </Link>
           <div className="seg" role="group" aria-label="筛选">
+              <SegPill />
             <button aria-pressed={!onlyMine} onClick={() => setOnlyMine(false)}>
               全部
             </button>
