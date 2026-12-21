@@ -130,3 +130,21 @@ npm test   # 单元测试（node --test，不需要装别的包）
 - 某一行不合法（名称空、数量 ≤ 0）返回 400 和 `row`（从 0 开始），确认页把那一行标红。
 - **防重复保存**：上传小票时给草稿生成一个随机 `key`，存进 `receipt_saves` 表（迁移 `0002_receipt_saves`），同一个 key 只能存一次。保存请求发出后刷新、返回再点保存，服务端都只会返回 `already: true`，不会重复存。
 
+## 部署到 Vercel（issue #9）
+
+代码这边已经准备好：Vercel 构建时跑的是 `npm run vercel-build`，它会先用 `DATABASE_URL` 跑数据库迁移（`drizzle-kit migrate`），再 `next build`；没配数据库时跳过迁移，只构建页面。小票识别接口设了 `maxDuration = 120` 秒。
+
+在 Vercel 上要做的（需要在 Vercel 网页上操作）：
+
+1. **把 GitHub 连到 Vercel 账号**：Vercel → Account Settings → Authentication → Connect GitHub。然后 Add New → Project → 导入 `liannabel14-afk/fridge-buddy`，框架会自动识别成 Next.js。生产分支默认是 `main`，其他分支（比如 `front-design`、`issue-*`）每次推送都会生成预览网址。
+2. **数据库**：项目的 Storage → Create Database → 选 **Neon**（免费档就够），连到这个项目。Vercel 会自动注入 `DATABASE_URL`；下一次部署时会自动跑迁移建表。
+3. **环境变量**（Settings → Environment Variables，Production 和 Preview 都勾上）：
+   - `ANTHROPIC_API_KEY`：小票识别必须
+   - `APP_URL`：生产网址，比如 `https://fridge-buddy.vercel.app`
+   - `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`：用 Google 登录时需要；Google 那边的重定向 URI 加上 `<APP_URL>/api/auth/google/callback`
+   - `RESEND_API_KEY`、`MAIL_FROM`：发重设密码邮件
+4. 部署好以后打开 `<网址>/api/health`，看到 `{"status":"ok","db":"connected"}` 就说明数据库连上了。
+5. 用手机走一遍：注册 → 建共享冰箱 → 第二个账号用邀请码加入 → 拍小票 → 确认保存 → 编辑、删除 → 退出冰箱。
+
+**生产网址**：还没部署（等上面第 1–3 步做完后填在这里）。
+
