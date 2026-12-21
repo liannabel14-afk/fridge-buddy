@@ -43,7 +43,7 @@ function Welcome() {
   return (
     <AuthShell>
       <h2 className="h-card">欢迎！</h2>
-      <p className="body-text">已经给你建好了"我的冰箱"。确认一下室友会看到的名字：</p>
+      <p className="body-text">你的冰箱已经准备就绪，只需要确认你的名字。</p>
       <form onSubmit={submit} noValidate>
         <label className="field">
           <span className="label">显示名</span>
@@ -55,7 +55,7 @@ function Welcome() {
             onChange={(e) => setName(e.target.value)}
             aria-invalid={!!error}
           />
-          {error ? <p className="err">{error}</p> : <p className="hint">默认用你的 Google 名字，在共享冰箱里用来标明"这是谁的"。</p>}
+          {error ? <p className="err">{error}</p> : <p className="hint">默认使用Google名字，用于在共享冰箱里为食物标注</p>}
         </label>
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
           {busy ? "请稍等…" : "进入冰箱"}
