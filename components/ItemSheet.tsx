@@ -225,7 +225,7 @@ export function ItemSheet({
                 <span className="t">
                   <Icon name="bell" />
                   快过期时提醒我
-                  <small>到期前一天早上发手机通知</small>
+                  <small>快到期时发一条手机通知</small>
                 </span>
                 <input
                   type="checkbox"

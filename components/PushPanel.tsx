@@ -81,7 +81,7 @@ export function PushPanel({ onMessage }: { onMessage: (msg: string) => void }) {
     <section className="set-card paper">
       <h2 className="h-card">快过期提醒</h2>
       <p className="body-text">
-        给食物填了过期日期、并打开"快过期时提醒我"，到期前一天早上 8 点会发手机通知告诉你。
+        给食物填了过期日期、并打开"快过期时提醒我"，快到期的时候（到期前一天）会发一条手机通知告诉你。没有快过期的东西就不会打扰你。
       </p>
       {state === null ? null : state === "on" ? (
         <>
