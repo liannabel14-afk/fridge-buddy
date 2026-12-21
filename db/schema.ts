@@ -1,0 +1,104 @@
+// 数据库表结构：和 PRD 第 4 节一致（4 张表：users / fridges / fridge_members / items）
+import { sql } from "drizzle-orm";
+import {
+  check,
+  date,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export const fridgeType = pgEnum("fridge_type", ["personal", "shared"]);
+export const animal = pgEnum("animal", ["cat", "bear", "bunny", "penguin", "dog", "hamster"]);
+export const category = pgEnum("category", ["red_meat", "mince", "poultry", "fish", "seafood", "other"]);
+export const storage = pgEnum("storage", ["chilled", "frozen"]);
+
+/**
+ * 用户。PRD 的 4 个字段之外，为登录（issue #2）预留了：
+ * - password_hash：邮箱 + 密码登录时存密码哈希（Google 登录的用户可以为空）
+ * - google_id：Google 登录时存 Google 账号的 sub（唯一）
+ * - email_verified_at：邮箱验证时间（Google 登录直接算已验证）
+ * 两种登录方式至少要有一种。邮箱不区分大小写唯一，同一个邮箱两种方式登录是同一个账号。
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    displayName: text("display_name").notNull(),
+    passwordHash: text("password_hash"),
+    googleId: text("google_id").unique(),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("users_email_lower_unique").on(sql`lower(${t.email})`),
+    check("users_has_login_method", sql`${t.passwordHash} IS NOT NULL OR ${t.googleId} IS NOT NULL`),
+  ],
+);
+
+/** 冰箱。共享冰箱必须有邀请码（6 位，由应用生成），个人冰箱没有。 */
+export const fridges = pgTable(
+  "fridges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull().default("我的冰箱"),
+    type: fridgeType("type").notNull(),
+    inviteCode: text("invite_code").unique(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "fridges_invite_code_only_shared",
+      sql`(${t.type} = 'shared') = (${t.inviteCode} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/** 冰箱成员。fridge_id + user_id 联合唯一；删除冰箱时一起删。小动物按加入顺序由应用分配。 */
+export const fridgeMembers = pgTable(
+  "fridge_members",
+  {
+    fridgeId: uuid("fridge_id")
+      .notNull()
+      .references(() => fridges.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    animal: animal("animal").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "fridge_members_fridge_user_pk", columns: [t.fridgeId, t.userId] })],
+);
+
+/** 食物。删除冰箱时一起删。数量必须大于 0，可以是小数（比如 0.5 kg）。 */
+export const items = pgTable(
+  "items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fridgeId: uuid("fridge_id")
+      .notNull()
+      .references(() => fridges.id, { onDelete: "cascade" }),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id),
+    name: text("name").notNull(),
+    receiptText: text("receipt_text"),
+    category: category("category").notNull().default("other"),
+    quantity: numeric("quantity", { mode: "number" }).notNull().default(1),
+    unit: text("unit"),
+    storage: storage("storage").notNull().default("chilled"),
+    purchaseDate: date("purchase_date").notNull().default(sql`CURRENT_DATE`),
+    expiryDate: date("expiry_date"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("items_quantity_positive", sql`${t.quantity} > 0`)],
+);
