@@ -2,15 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildNotification, isDue, todayIn, whenText } from "../lib/reminders.ts";
 
-test("明天、今天到期和已经过期的都该提醒，后天的还不用", () => {
+test("后天、明天、今天到期和已经过期的都该提醒，大后天的还不用", () => {
+  assert.equal(isDue("2026-12-23", "2026-12-21"), true);
   assert.equal(isDue("2026-12-22", "2026-12-21"), true);
   assert.equal(isDue("2026-12-21", "2026-12-21"), true);
   assert.equal(isDue("2026-12-19", "2026-12-21"), true);
-  assert.equal(isDue("2026-12-23", "2026-12-21"), false);
-  assert.equal(isDue("2027-01-01", "2026-12-31"), true); // 跨年
+  assert.equal(isDue("2026-12-24", "2026-12-21"), false);
+  assert.equal(isDue("2027-01-02", "2026-12-31"), true); // 跨年
 });
 
 test("提醒文字", () => {
+  assert.equal(whenText("2026-12-23", "2026-12-21"), "后天过期");
   assert.equal(whenText("2026-12-22", "2026-12-21"), "明天过期");
   assert.equal(whenText("2026-12-21", "2026-12-21"), "今天过期");
   assert.equal(whenText("2026-12-20", "2026-12-21"), "已经过期了");

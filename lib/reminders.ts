@@ -1,7 +1,7 @@
 // 快过期提醒（issue #10）：哪些食物该提醒了、通知上写什么。纯函数，方便测试。
 
-/** 提前几天提醒：到期前 1 天（明天到期的今天提醒） */
-export const REMIND_DAYS_BEFORE = 1;
+/** 提前几天提醒：到期前 2 天（后天到期的今天提醒） */
+export const REMIND_DAYS_BEFORE = 2;
 
 /** 提醒按英国时间算"今天"（用户都在英国合租） */
 export const REMIND_TIMEZONE = "Europe/London";
@@ -18,14 +18,15 @@ function dayDiff(from: string, to: string): number {
   return Math.round(ms / 86400000);
 }
 
-/** 该不该提醒：明天、今天到期，或者已经过期了（比如刚加进来就快过期了）但还没提醒过 */
+/** 该不该提醒：后天、明天、今天到期，或者已经过期了（比如刚加进来就快过期了）但还没提醒过 */
 export function isDue(expiry: string, today: string): boolean {
   return dayDiff(today, expiry) <= REMIND_DAYS_BEFORE;
 }
 
-/** 明天过期 / 今天过期 / 已经过期 */
+/** 后天过期 / 明天过期 / 今天过期 / 已经过期 */
 export function whenText(expiry: string, today: string): string {
   const n = dayDiff(today, expiry);
+  if (n === 2) return "后天过期";
   if (n === 1) return "明天过期";
   if (n === 0) return "今天过期";
   if (n < 0) return "已经过期了";

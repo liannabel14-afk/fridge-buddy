@@ -136,7 +136,7 @@ npm test   # 单元测试（node --test，不需要装别的包）
 - 每样食物多两个字段：`remind`（用户打开了提醒）、`reminded_at`（已经提醒过的时间）。新表 `push_subscriptions` 存每台设备的通知订阅。迁移 `0003_expiry_reminders`。
 - 手机通知用 Web Push 标准（`web-push` 包），不经过第三方服务。前端 `public/sw.js` 收通知、点通知打开首页；`public/manifest.webmanifest` 让网站能添加到主屏幕（iPhone 必须这样才收得到通知）。
 - 接口：`GET/POST/DELETE /api/push`（公钥、保存/删除这台设备的订阅），`POST /api/push/test`（给自己发一条试试）。
-- 定时任务：`vercel.json` 里的 schedule `expiry-reminders` 每天英国时间 8:00 调 `GET /api/cron/reminders`（要带 `Authorization: Bearer $CRON_SECRET`，Vercel 会自动带）。它找出"打开了提醒、明天或更早到期、还没提醒过"的东西，每人合成一条通知；发出去了才记 `reminded_at`，没打开通知的人第二天会再试。
+- 定时任务：`vercel.json` 里的 schedule `expiry-reminders` 每天英国时间 9:00 调 `GET /api/cron/reminders`（要带 `Authorization: Bearer $CRON_SECRET`，Vercel 会自动带）。它找出"打开了提醒、两天内到期（或已过期）、还没提醒过"的东西，每人合成一条通知；发出去了才记 `reminded_at`，没打开通知的人第二天会再试。
 - 改了过期日期或重新打开提醒会清空 `reminded_at`，按新日期再提醒一次；只改数量、名称不会重复提醒。
 - 环境变量：`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`（`npx web-push generate-vapid-keys` 生成）、`VAPID_SUBJECT`（`mailto:` 你的邮箱）、`CRON_SECRET`。
 - 本地手动跑一次：`curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/reminders`。规则的单元测试在 `tests/reminders.test.ts`。
