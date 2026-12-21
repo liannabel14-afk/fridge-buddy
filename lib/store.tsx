@@ -3,7 +3,7 @@
 // 数据层：全部来自服务器
 // - 登录用户和他的冰箱：/api/me（issue #2）
 // - 食物：/api/items（issue #3）
-// - 新建 / 加入共享冰箱：/api/fridges（issue #4）
+// - 新建 / 加入 / 退出共享冰箱：/api/fridges（issue #4、#5）
 // 只有"当前看的是哪个冰箱"和确认页的草稿存在本机 localStorage 里（按用户分开）。
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -198,10 +198,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [reload],
   );
 
-  // 退出共享冰箱在 issue #5 接上
-  const leaveFridge = useCallback(async () => {
-    throw new Error("退出冰箱还没做好");
-  }, []);
+  // 退出共享冰箱（issue #5），之后回到个人冰箱
+  const leaveFridge = useCallback(
+    async (id: string) => {
+      await api(`/api/fridges/${id}/leave`, "POST");
+      setLocal((s) => ({ ...s, currentFridgeId: "" }));
+      await reload();
+    },
+    [reload],
+  );
 
   // 没选过或选的冰箱不在了，就回到个人冰箱
   const currentFridge =

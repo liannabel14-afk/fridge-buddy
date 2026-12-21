@@ -86,3 +86,45 @@ export async function memberCount(fridgeId: string): Promise<number> {
     .where(eq(schema.fridgeMembers.fridgeId, fridgeId));
   return r?.n ?? 0;
 }
+
+export type LeaveResult =
+  | { status: "left"; deletedItems: number; fridgeDeleted: boolean }
+  | { status: "not_member" }
+  | { status: "personal" };
+
+/**
+ * 退出共享冰箱（issue #5），全部在一个事务里：
+ * 删掉我在这个冰箱里的食物 → 删我的成员记录 → 没人了就把冰箱（连同邀请码）删掉。
+ * 冰箱这一行先锁住，避免最后两个人同时退出时留下一个没人的冰箱。
+ */
+export async function leaveFridge(userId: string, fridgeId: string): Promise<LeaveResult> {
+  return getDb().transaction(async (tx) => {
+    const [f] = await tx
+      .select({ type: schema.fridges.type })
+      .from(schema.fridges)
+      .where(eq(schema.fridges.id, fridgeId))
+      .for("update");
+    const member = f
+      ? await tx
+          .select({ u: schema.fridgeMembers.userId })
+          .from(schema.fridgeMembers)
+          .where(and(eq(schema.fridgeMembers.fridgeId, fridgeId), eq(schema.fridgeMembers.userId, userId)))
+      : [];
+    if (!f || member.length === 0) return { status: "not_member" } as const;
+    if (f.type === "personal") return { status: "personal" } as const;
+
+    const deleted = await tx
+      .delete(schema.items)
+      .where(and(eq(schema.items.fridgeId, fridgeId), eq(schema.items.ownerId, userId)))
+      .returning({ id: schema.items.id });
+    await tx
+      .delete(schema.fridgeMembers)
+      .where(and(eq(schema.fridgeMembers.fridgeId, fridgeId), eq(schema.fridgeMembers.userId, userId)));
+    const [{ n }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.fridgeMembers)
+      .where(eq(schema.fridgeMembers.fridgeId, fridgeId));
+    if (n === 0) await tx.delete(schema.fridges).where(eq(schema.fridges.id, fridgeId));
+    return { status: "left", deletedItems: deleted.length, fridgeDeleted: n === 0 } as const;
+  });
+}

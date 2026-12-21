@@ -189,7 +189,7 @@ function Settings() {
         <div className="leave">
           <button className="text-danger-btn" onClick={() => setLeaving(true)}>
             <Icon name="door" />
-            退出这个冰箱
+            退出共享冰箱
           </button>
         </div>
       )}
