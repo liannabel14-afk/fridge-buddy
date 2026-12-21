@@ -131,6 +131,16 @@ npm test   # 单元测试（node --test，不需要装别的包）
 - 某一行不合法（名称空、数量 ≤ 0）返回 400 和 `row`（从 0 开始），确认页把那一行标红。
 - **防重复保存**：上传小票时给草稿生成一个随机 `key`，存进 `receipt_saves` 表（迁移 `0002_receipt_saves`），同一个 key 只能存一次。保存请求发出后刷新、返回再点保存，服务端都只会返回 `already: true`，不会重复存。
 
+## 快过期提醒（issue #10）
+
+- 每样食物多两个字段：`remind`（用户打开了提醒）、`reminded_at`（已经提醒过的时间）。新表 `push_subscriptions` 存每台设备的通知订阅。迁移 `0003_expiry_reminders`。
+- 手机通知用 Web Push 标准（`web-push` 包），不经过第三方服务。前端 `public/sw.js` 收通知、点通知打开首页；`public/manifest.webmanifest` 让网站能添加到主屏幕（iPhone 必须这样才收得到通知）。
+- 接口：`GET/POST/DELETE /api/push`（公钥、保存/删除这台设备的订阅），`POST /api/push/test`（给自己发一条试试）。
+- 定时任务：`vercel.json` 里的 schedule `expiry-reminders` 每天英国时间 8:00 调 `GET /api/cron/reminders`（要带 `Authorization: Bearer $CRON_SECRET`，Vercel 会自动带）。它找出"打开了提醒、明天或更早到期、还没提醒过"的东西，每人合成一条通知；发出去了才记 `reminded_at`，没打开通知的人第二天会再试。
+- 改了过期日期或重新打开提醒会清空 `reminded_at`，按新日期再提醒一次；只改数量、名称不会重复提醒。
+- 环境变量：`VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`（`npx web-push generate-vapid-keys` 生成）、`VAPID_SUBJECT`（`mailto:` 你的邮箱）、`CRON_SECRET`。
+- 本地手动跑一次：`curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/reminders`。规则的单元测试在 `tests/reminders.test.ts`。
+
 ## 部署到 Vercel（issue #9）
 
 代码这边已经准备好：Vercel 构建时跑的是 `npm run vercel-build`，它会先用 `DATABASE_URL` 跑数据库迁移（`drizzle-kit migrate`），再 `next build`；没配数据库时跳过迁移，只构建页面。小票识别接口设了 `maxDuration = 120` 秒。
@@ -144,6 +154,7 @@ npm test   # 单元测试（node --test，不需要装别的包）
    - `APP_URL`：生产网址，比如 `https://fridge-buddy.vercel.app`
    - `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`：用 Google 登录时需要；Google 那边的重定向 URI 加上 `<APP_URL>/api/auth/google/callback`
    - `RESEND_API_KEY`、`MAIL_FROM`：发重设密码邮件
+   - `VAPID_PUBLIC_KEY`、`VAPID_PRIVATE_KEY`、`VAPID_SUBJECT`、`CRON_SECRET`：快过期提醒（issue #10）
 4. 部署好以后打开 `<网址>/api/health`，看到 `{"status":"ok","db":"connected"}` 就说明数据库连上了。
 5. 用手机走一遍：注册 → 建共享冰箱 → 第二个账号用邀请码加入 → 拍小票 → 确认保存 → 编辑、删除 → 退出冰箱。
 

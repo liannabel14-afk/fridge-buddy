@@ -5,6 +5,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "冰箱管家",
   description: "拍一张超市小票，记下冰箱里有什么、是谁的、什么时候过期。",
+  // 能添加到主屏幕（iPhone 要这样才能收快过期通知，issue #10）
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "冰箱管家", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

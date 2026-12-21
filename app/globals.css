@@ -328,3 +328,20 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 快过期提醒（issue #10） */
+.remind-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 253, 245, .85); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06); cursor: pointer; }
+.remind-row .t { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; font-size: .92rem; color: var(--ink); }
+.remind-row .t .ic { width: 18px; height: 18px; color: #c99a1e; grid-row: span 2; }
+.remind-row .t small { grid-column: 2; font-size: .76rem; color: var(--muted); }
+.toggle { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 28px; border-radius: 99px; background: #ddd6c4; transition: background .15s; cursor: pointer; margin: 0; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .15s; }
+.toggle:checked { background: var(--green); }
+.toggle:checked::after { transform: translateX(18px); }
+.toggle:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.push-inline { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .8rem; color: var(--muted); }
+.push-inline .err { flex-basis: 100%; margin-top: 0; }
+.push-status { display: flex; align-items: center; gap: 6px; margin: 12px 0 10px; font-size: .88rem; color: var(--muted); }
+.push-status.on { color: var(--green); font-weight: 600; }
+.push-status .ic { width: 18px; height: 18px; }
+.exp .remind-ic { width: 12px; height: 12px; color: #c99a1e; vertical-align: -1px; margin-right: 2px; }

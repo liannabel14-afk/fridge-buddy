@@ -40,6 +40,8 @@ export interface Item {
   storage: Storage;
   purchase_date: string; // YYYY-MM-DD
   expiry_date?: string; // YYYY-MM-DD
+  /** 快过期时发手机通知提醒（issue #10），只有填了过期日期才有用 */
+  remind?: boolean;
 }
 
 /** 确认页 / 编辑面板里的一行（还没存进冰箱） */

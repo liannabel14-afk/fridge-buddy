@@ -56,6 +56,7 @@ function itemBody(d: ItemDraft) {
     category: d.category,
     storage: d.storage,
     expiry_date: d.expiry_date ?? null,
+    remind: !!d.expiry_date && !!d.remind,
   };
 }
 

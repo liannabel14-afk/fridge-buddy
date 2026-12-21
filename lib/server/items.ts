@@ -36,6 +36,7 @@ export function toItem(r: ItemRow): Item {
     storage: r.storage,
     purchase_date: r.purchaseDate,
     ...(r.expiryDate ? { expiry_date: r.expiryDate } : {}),
+    ...(r.remind ? { remind: true } : {}),
   };
 }
 
@@ -48,6 +49,7 @@ export interface ItemFields {
   category: Category;
   receiptText: string | null;
   purchaseDate: string | null;
+  remind: boolean;
 }
 
 type Parsed = { ok: true; value: ItemFields } | { ok: false; error: string; field: string };
@@ -88,6 +90,12 @@ export function parseItem(b: Record<string, unknown>, partial: boolean): { ok: t
     else if (!isISODate(e)) return { ok: false, error: "过期日期格式不对", field: "expiry_date" };
     else out.expiryDate = e;
   }
+  if (!partial || has("remind")) {
+    if (b.remind !== undefined && typeof b.remind !== "boolean") return { ok: false, error: "提醒开关不对", field: "remind" };
+    out.remind = b.remind === true;
+  }
+  // 没有过期日期就没法提醒
+  if (out.expiryDate === null) out.remind = false;
   if (!partial || has("category")) {
     const c = b.category ?? "other";
     if (!CATEGORIES.includes(c as Category)) return { ok: false, error: "类别不对", field: "category" };

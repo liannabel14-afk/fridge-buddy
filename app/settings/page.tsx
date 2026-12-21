@@ -9,6 +9,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/PageHead";
+import { PushPanel } from "@/components/PushPanel";
 import { useToast } from "@/components/Toast";
 import { ANIMAL_NAME } from "@/lib/animals";
 import { formatCN } from "@/lib/dates";
@@ -127,6 +128,8 @@ function Settings() {
         ))}
         <p className="hint">小动物按加入顺序自动分配：小猫、小熊、小兔、小企鹅、小狗、仓鼠。</p>
       </section>
+
+      <PushPanel onMessage={(m) => toast.show(m)} />
 
       <section className="set-card paper">
         <h2 className="h-card">加入共享冰箱</h2>

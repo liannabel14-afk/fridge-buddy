@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
       unit: v.unit,
       storage: v.storage,
       expiryDate: v.expiryDate,
+      remind: v.remind && !!v.expiryDate,
       category: v.category,
       receiptText: v.receiptText,
       ...(v.purchaseDate ? { purchaseDate: v.purchaseDate } : {}),

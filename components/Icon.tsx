@@ -56,6 +56,7 @@ const PATHS = {
   ),
   door: <path d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H4" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;

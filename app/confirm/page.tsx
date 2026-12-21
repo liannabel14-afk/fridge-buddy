@@ -106,7 +106,8 @@ function Confirm() {
               </span>
               {r.expiry_date ? (
                 <span className="exp">
-                  <b>{formatShort(r.expiry_date)}</b>到期
+                  <b>{formatShort(r.expiry_date)}</b>
+                  {r.remind && <Icon name="bell" className="remind-ic" />}到期
                 </span>
               ) : (
                 <span className="exp none">未填日期</span>

@@ -1,6 +1,7 @@
 // 数据库表结构：和 PRD 第 4 节一致（4 张表：users / fridges / fridge_members / items）
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -99,6 +100,9 @@ export const items = pgTable(
     storage: storage("storage").notNull().default("chilled"),
     purchaseDate: date("purchase_date").notNull().default(sql`CURRENT_DATE`),
     expiryDate: date("expiry_date"),
+    // 快过期提醒（issue #10）：用户打开了提醒，到期前一天发手机通知；发过一次记下时间，改了日期再清空
+    remind: boolean("remind").notNull().default(false),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("items_quantity_positive", sql`${t.quantity} > 0`)],
@@ -149,3 +153,22 @@ export const receiptSaves = pgTable("receipt_saves", {
   itemCount: numeric("item_count", { mode: "number" }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * 手机通知订阅（issue #10）。一个用户可以在几台手机 / 电脑上都打开通知，每台一行。
+ * endpoint 是浏览器推送服务给的地址（唯一）；p256dh、auth 是加密通知内容用的公钥。
+ * 推送服务说这个订阅失效了（404 / 410）就删掉。
+ */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    endpoint: text("endpoint").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);

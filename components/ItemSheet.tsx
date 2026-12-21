@@ -10,6 +10,7 @@ import type { Category, ItemDraft, Storage } from "@/lib/types";
 import { BottomSheet } from "./BottomSheet";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
+import { PushInlineHint } from "./PushPanel";
 
 export function blankDraft(): ItemDraft {
   return { name: "", category: "other", quantity: 1, unit: "", storage: "chilled", purchase_date: today() };
@@ -44,6 +45,7 @@ export function ItemSheet({
   const [category, setCategory] = useState<Category>(initial.category);
   const [expiry, setExpiry] = useState(initial.expiry_date ?? "");
   const [autoFilled, setAutoFilled] = useState(false);
+  const [remind, setRemind] = useState(!!initial.remind);
   const [errors, setErrors] = useState<{ name?: string; qty?: string }>({});
   const [askRemove, setAskRemove] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -110,6 +112,7 @@ export function ItemSheet({
       unit: unit.trim() || undefined,
       storage,
       expiry_date: expiry || undefined,
+      remind: !!expiry && remind,
     }));
   }
 
@@ -215,6 +218,26 @@ export function ItemSheet({
             />
             <p className="hint">{expiryHint}</p>
           </label>
+
+          {expiry && (
+            <div className="field">
+              <label className="remind-row">
+                <span className="t">
+                  <Icon name="bell" />
+                  快过期时提醒我
+                  <small>到期前一天早上发手机通知</small>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="toggle"
+                  checked={remind}
+                  onChange={(e) => setRemind(e.target.checked)}
+                />
+              </label>
+              {remind && <PushInlineHint />}
+            </div>
+          )}
 
           <div className="foot">
             <button type="button" className="btn btn-secondary" onClick={onClose}>

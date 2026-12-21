@@ -51,7 +51,18 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     ...(v.storage !== undefined ? { storage: v.storage } : {}),
     ...(v.expiryDate !== undefined ? { expiryDate: v.expiryDate } : {}),
     ...(v.category !== undefined ? { category: v.category } : {}),
+    ...(v.remind !== undefined ? { remind: v.remind } : {}),
   };
+  // 改了过期日期，或者重新打开提醒：之前发过的提醒作废，新日期快到时再提醒一次
+  if (v.expiryDate !== undefined || v.remind !== undefined) {
+    const [cur] = await db
+      .select({ expiryDate: schema.items.expiryDate, remind: schema.items.remind })
+      .from(schema.items)
+      .where(mineWhere(id, user.id));
+    if (cur && ((v.expiryDate !== undefined && v.expiryDate !== cur.expiryDate) || (v.remind === true && !cur.remind))) {
+      Object.assign(set, { remindedAt: null });
+    }
+  }
   const [row] = Object.keys(set).length
     ? await db.update(schema.items).set(set).where(mineWhere(id, user.id)).returning()
     : await db.select().from(schema.items).where(mineWhere(id, user.id));
