@@ -134,6 +134,7 @@ function Home() {
       {editing && editing !== "new" && (
         <ItemSheet
           title="编辑食物"
+          existing
           initial={editing}
           onClose={() => setEditing(null)}
           onSave={async (d) => {

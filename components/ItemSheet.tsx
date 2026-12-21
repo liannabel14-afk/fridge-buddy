@@ -4,7 +4,8 @@
 // 字段顺序：名称 → 数量（− 数字 + ，单位可选）→ 存放方式 → 过期日期
 
 import { useState } from "react";
-import { FROZEN_MONTHS, expiryAfterStorageChange, today } from "@/lib/dates";
+import { today } from "@/lib/dates";
+import { FROZEN_MONTHS, expiryAfterStorageChange } from "@/lib/shelfLife";
 import type { ItemDraft, Storage } from "@/lib/types";
 import { BottomSheet } from "./BottomSheet";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -24,8 +25,11 @@ export function ItemSheet({
   onSave,
   onRemove,
   onClose,
+  existing = false,
 }: {
   title: string;
+  /** 已经在冰箱里的东西（首页编辑）：改成冷冻时从今天算；新加的东西（手动添加、确认页）从购买日期算 */
+  existing?: boolean;
   initial: ItemDraft;
   /** 返回 Promise 时，保存按钮在请求完成前不能再点 */
   onSave: (d: ItemDraft) => void | Promise<void>;
@@ -52,6 +56,8 @@ export function ItemSheet({
 
   const qty = Number(qtyText);
   const frozenMonths = FROZEN_MONTHS[initial.category];
+  const frozenFrom = existing ? today() : initial.purchase_date;
+  const fromLabel = existing || frozenFrom === today() ? "今天" : "购买日期";
 
   function step(delta: number) {
     const base = Number.isFinite(qty) ? qty : 0;
@@ -67,7 +73,7 @@ export function ItemSheet({
   function changeStorage(s: Storage) {
     if (s === storage) return;
     setStorage(s);
-    const next = expiryAfterStorageChange(s, initial.category, expiry || undefined);
+    const next = expiryAfterStorageChange(s, initial.category, expiry || undefined, frozenFrom);
     setExpiry(next ?? "");
     setAutoFilled(s === "frozen" && !!frozenMonths);
   }
@@ -97,7 +103,7 @@ export function ItemSheet({
   let expiryHint: string;
   if (storage === "frozen" && frozenMonths) {
     expiryHint = autoFilled
-      ? `按冷冻 ${frozenMonths} 个月从今天算，自动填好了，可以改。`
+      ? `按冷冻 ${frozenMonths} 个月从${fromLabel}算，自动填好了，可以改。`
       : `冷冻默认保存 ${frozenMonths} 个月，可以改。`;
   } else if (storage === "frozen") {
     expiryHint = "这类食物冷冻能放多久因东西而异，自己填一个日期吧。";

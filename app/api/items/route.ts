@@ -4,6 +4,9 @@ import { getDb, schema } from "@/db";
 import { fail, json, readJson, sameOrigin, str } from "@/lib/server/http";
 import { isMember, isUuid, listItemsForUser, parseItem, toItem, type ItemFields } from "@/lib/server/items";
 import { getSessionUser } from "@/lib/server/session";
+import { frozenExpiry } from "@/lib/shelfLife";
+
+const serverToday = () => new Date().toISOString().slice(0, 10);
 
 export async function GET() {
   const user = await getSessionUser();
@@ -22,6 +25,10 @@ export async function POST(req: NextRequest) {
   const parsed = parseItem(body, false);
   if (!parsed.ok) return fail(400, parsed.error, parsed.field);
   const v = parsed.value as ItemFields;
+  // 冷冻、又没传过期日期（不是传了空）：按冷冻保质期表从购买日期算（issue #6）
+  if (v.storage === "frozen" && body.expiry_date === undefined) {
+    v.expiryDate = frozenExpiry(v.category, v.purchaseDate ?? serverToday()) ?? null;
+  }
   const [row] = await getDb()
     .insert(schema.items)
     .values({
