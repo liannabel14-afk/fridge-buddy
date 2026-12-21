@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 /** 居中确认弹窗：一句标题 + 一句后果说明 + 取消 / 危险按钮（DESIGN 7.9） */
 export function ConfirmDialog({
@@ -13,9 +13,20 @@ export function ConfirmDialog({
   title: string;
   body?: string;
   confirmLabel?: string;
-  onConfirm: () => void;
+  /** 返回 Promise 时，确认按钮在请求完成前不能再点 */
+  onConfirm: () => void | Promise<void>;
   onCancel: () => void;
 }) {
+  const [busy, setBusy] = useState(false);
+  function confirm() {
+    if (busy) return;
+    const r = onConfirm();
+    if (r instanceof Promise) {
+      setBusy(true);
+      r.finally(() => setBusy(false));
+    }
+  }
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
     window.addEventListener("keydown", onKey);
@@ -37,7 +48,7 @@ export function ConfirmDialog({
           <button className="btn btn-secondary" onClick={onCancel} autoFocus>
             取消
           </button>
-          <button className="btn btn-danger" onClick={onConfirm}>
+          <button className="btn btn-danger" onClick={confirm} disabled={busy}>
             {confirmLabel}
           </button>
         </div>

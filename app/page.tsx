@@ -32,6 +32,17 @@ function Home() {
   const [deleting, setDeleting] = useState<Item | null>(null);
   const toast = useToast();
 
+  /** 调接口；失败时弹出提示、面板保持打开，返回是否成功 */
+  async function attempt(fn: () => Promise<void>): Promise<boolean> {
+    try {
+      await fn();
+      return true;
+    } catch (e) {
+      toast.show(e instanceof Error ? e.message : "出错了，稍后再试");
+      return false;
+    }
+  }
+
   const me = meIn(fridge);
   const myId = user!.id;
   const shared = fridge.type === "shared";
@@ -113,8 +124,8 @@ function Home() {
           title="手动添加"
           initial={blankDraft()}
           onClose={() => setEditing(null)}
-          onSave={(d) => {
-            store.addItem(fridge.id, d);
+          onSave={async (d) => {
+            if (!(await attempt(() => store.addItem(fridge.id, d)))) return;
             setEditing(null);
             toast.show(`${d.name} 放进冰箱了`);
           }}
@@ -125,12 +136,12 @@ function Home() {
           title="编辑食物"
           initial={editing}
           onClose={() => setEditing(null)}
-          onSave={(d) => {
-            store.updateItem(editing.id, d);
+          onSave={async (d) => {
+            if (!(await attempt(() => store.updateItem(editing.id, d)))) return;
             setEditing(null);
           }}
-          onRemove={() => {
-            store.deleteItem(editing.id);
+          onRemove={async () => {
+            if (!(await attempt(() => store.deleteItem(editing.id)))) return;
             setEditing(null);
             toast.show(`${editing.name} 移出冰箱了`);
           }}
@@ -141,8 +152,8 @@ function Home() {
           title="确定要删除吗？"
           body={`${deleting.name}会从冰箱里移除。`}
           onCancel={() => setDeleting(null)}
-          onConfirm={() => {
-            store.deleteItem(deleting.id);
+          onConfirm={async () => {
+            if (!(await attempt(() => store.deleteItem(deleting.id)))) return;
             setDeleting(null);
           }}
         />

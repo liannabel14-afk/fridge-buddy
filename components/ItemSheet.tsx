@@ -27,9 +27,10 @@ export function ItemSheet({
 }: {
   title: string;
   initial: ItemDraft;
-  onSave: (d: ItemDraft) => void;
+  /** 返回 Promise 时，保存按钮在请求完成前不能再点 */
+  onSave: (d: ItemDraft) => void | Promise<void>;
   /** 数量改成 0 并确认后调用；新增时不传 */
-  onRemove?: () => void;
+  onRemove?: () => void | Promise<void>;
   onClose: () => void;
 }) {
   const [name, setName] = useState(initial.name);
@@ -40,6 +41,14 @@ export function ItemSheet({
   const [autoFilled, setAutoFilled] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; qty?: string }>({});
   const [askRemove, setAskRemove] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  function track(r: void | Promise<void>) {
+    if (r instanceof Promise) {
+      setBusy(true);
+      r.finally(() => setBusy(false));
+    }
+  }
 
   const qty = Number(qtyText);
   const frozenMonths = FROZEN_MONTHS[initial.category];
@@ -64,6 +73,7 @@ export function ItemSheet({
   }
 
   function save() {
+    if (busy) return;
     const errs: typeof errors = {};
     if (!name.trim()) errs.name = "写一下这是什么食物";
     if (qtyText.trim() === "" || !Number.isFinite(qty) || qty < 0) errs.qty = "数量要大于 0";
@@ -74,14 +84,14 @@ export function ItemSheet({
       else setErrors({ qty: "数量要大于 0" });
       return;
     }
-    onSave({
+    track(onSave({
       ...initial,
       name: name.trim(),
       quantity: qty,
       unit: unit.trim() || undefined,
       storage,
       expiry_date: expiry || undefined,
-    });
+    }));
   }
 
   let expiryHint: string;
@@ -179,8 +189,8 @@ export function ItemSheet({
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               取消
             </button>
-            <button type="submit" className="btn btn-primary">
-              保存
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy ? "保存中…" : "保存"}
             </button>
           </div>
         </form>
@@ -194,7 +204,7 @@ export function ItemSheet({
           onCancel={() => setAskRemove(false)}
           onConfirm={() => {
             setAskRemove(false);
-            onRemove();
+            track(onRemove());
           }}
         />
       )}

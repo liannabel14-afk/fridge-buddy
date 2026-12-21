@@ -2,8 +2,9 @@
 
 // 数据层。
 // - 登录用户和他的冰箱（个人冰箱）来自服务器：/api/me（issue #2）
-// - 食物清单、新建/加入的共享冰箱暂时还是本地 mock，存在 localStorage 里，按用户分开存；
-//   分别在 issue #3（清单）和 #4（共享冰箱）换成调用 API。
+// - 食物清单来自服务器：/api/items（issue #3）
+// - 新建/加入的共享冰箱暂时还是本地 mock，存在 localStorage 里，按用户分开存，#4 换成调用 API；
+//   这些本地冰箱里的食物也还存在本地。
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { animalForIndex } from "./animals";
@@ -27,6 +28,35 @@ const storageKey = (userId: string) => `fridge-buddy-local-v2:${userId}`;
 let idSeq = 1000;
 const newId = (p: string) => `${p}-${Date.now().toString(36)}-${++idSeq}`;
 
+/** 调接口；失败时抛出带服务器提示文字的 Error */
+async function api<T>(path: string, method: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      cache: "no-store",
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("网络好像断了，稍后再试");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error || "出错了，稍后再试");
+  return data as T;
+}
+
+/** 编辑面板的内容 → 接口参数（空单位、空日期要明确传空，才能清掉旧值） */
+function itemBody(d: ItemDraft) {
+  return {
+    name: d.name,
+    quantity: d.quantity,
+    unit: d.unit ?? "",
+    storage: d.storage,
+    expiry_date: d.expiry_date ?? null,
+  };
+}
+
 async function fetchMe(): Promise<{ user: User; fridges: Fridge[] } | null> {
   const res = await fetch("/api/me", { cache: "no-store" });
   if (res.status === 401) return null;
@@ -45,11 +75,12 @@ interface Store extends Omit<LocalState, "localFridges"> {
   refresh: () => Promise<User | null>;
   logout: () => Promise<void>;
   switchFridge: (id: string) => void;
-  addItem: (fridgeId: string, d: ItemDraft) => void;
-  updateItem: (id: string, d: ItemDraft) => void;
-  deleteItem: (id: string) => void;
+  /** 下面四个会调接口，失败时抛出 Error（message 可以直接给用户看） */
+  addItem: (fridgeId: string, d: ItemDraft) => Promise<void>;
+  updateItem: (id: string, d: ItemDraft) => Promise<void>;
+  deleteItem: (id: string) => Promise<void>;
   setDraft: (draft: LocalState["draft"]) => void;
-  saveDraft: () => void;
+  saveDraft: () => Promise<void>;
   createFridge: (name: string) => Fridge;
   joinFridge: (code: string) => "joined" | "already" | "not_found";
   leaveFridge: (id: string) => void;
@@ -61,6 +92,7 @@ const Ctx = createContext<Store | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [serverFridges, setServerFridges] = useState<Fridge[]>([]);
+  const [serverItems, setServerItems] = useState<Item[]>([]);
   const [local, setLocal] = useState<LocalState>(emptyLocal);
   const [ready, setReady] = useState(false);
 
@@ -71,8 +103,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* 网络出错按没登录处理 */
     }
+    let fetched: Item[] = [];
+    if (me) {
+      try {
+        fetched = (await api<{ items: Item[] }>("/api/items", "GET")).items;
+      } catch {
+        /* 取不到就先显示空清单 */
+      }
+    }
     setUser(me?.user ?? null);
     setServerFridges(me?.fridges ?? []);
+    setServerItems(fetched);
     let saved = emptyLocal();
     if (me) {
       try {
@@ -113,43 +154,70 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     setUser(null);
     setServerFridges([]);
+    setServerItems([]);
     setLocal(emptyLocal());
   }, []);
 
   const switchFridge = useCallback((id: string) => setLocal((s) => ({ ...s, currentFridgeId: id })), []);
 
+  const serverFridgeIds = useMemo(() => new Set(serverFridges.map((f) => f.id)), [serverFridges]);
+
   const addItem = useCallback(
-    (fridgeId: string, d: ItemDraft) =>
-      setLocal((s) => ({
-        ...s,
-        items: [...s.items, { ...d, id: newId("i"), fridge_id: fridgeId, owner_id: userId }],
-      })),
-    [userId],
+    async (fridgeId: string, d: ItemDraft) => {
+      if (!serverFridgeIds.has(fridgeId)) {
+        // 本地 mock 冰箱（#4 之前）
+        setLocal((s) => ({
+          ...s,
+          items: [...s.items, { ...d, id: newId("i"), fridge_id: fridgeId, owner_id: userId }],
+        }));
+        return;
+      }
+      const { item } = await api<{ item: Item }>("/api/items", "POST", {
+        ...itemBody(d),
+        fridge_id: fridgeId,
+        category: d.category,
+        purchase_date: d.purchase_date,
+        receipt_text: d.receipt_text,
+      });
+      setServerItems((list) => [...list, item]);
+    },
+    [serverFridgeIds, userId],
   );
 
   const updateItem = useCallback(
-    (id: string, d: ItemDraft) =>
-      setLocal((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...d, id } : it)) })),
-    [],
+    async (id: string, d: ItemDraft) => {
+      if (!serverItems.some((it) => it.id === id)) {
+        setLocal((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...d, id } : it)) }));
+        return;
+      }
+      const { item } = await api<{ item: Item }>(`/api/items/${id}`, "PATCH", itemBody(d));
+      setServerItems((list) => list.map((it) => (it.id === id ? item : it)));
+    },
+    [serverItems],
   );
 
   const deleteItem = useCallback(
-    (id: string) => setLocal((s) => ({ ...s, items: s.items.filter((it) => it.id !== id) })),
-    [],
+    async (id: string) => {
+      if (!serverItems.some((it) => it.id === id)) {
+        setLocal((s) => ({ ...s, items: s.items.filter((it) => it.id !== id) }));
+        return;
+      }
+      await api(`/api/items/${id}`, "DELETE");
+      setServerItems((list) => list.filter((it) => it.id !== id));
+    },
+    [serverItems],
   );
 
   const setDraft = useCallback((draft: LocalState["draft"]) => setLocal((s) => ({ ...s, draft })), []);
 
-  const saveDraft = useCallback(
-    () =>
-      setLocal((s) => {
-        if (!s.draft) return s;
-        const { fridgeId, rows } = s.draft;
-        const added: Item[] = rows.map((r) => ({ ...r, id: newId("i"), fridge_id: fridgeId, owner_id: userId }));
-        return { ...s, items: [...s.items, ...added], draft: null, currentFridgeId: fridgeId };
-      }),
-    [userId],
-  );
+  // 确认页保存：现在一条条调 POST /api/items；#8 会换成一次存完的接口
+  const saveDraft = useCallback(async () => {
+    const draft = local.draft;
+    if (!draft) return;
+    const { fridgeId, rows } = draft;
+    for (const r of rows) await addItem(fridgeId, r);
+    setLocal((s) => ({ ...s, draft: null, currentFridgeId: fridgeId }));
+  }, [local.draft, addItem]);
 
   const createFridge = useCallback(
     (name: string) => {
@@ -206,9 +274,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const currentFridge =
     fridges.find((f) => f.id === local.currentFridgeId) ?? fridges.find((f) => f.type === "personal") ?? fridges[0];
 
+  // 服务器冰箱的食物 + 本地 mock 冰箱的食物（旧版本留在本地的个人冰箱食物不再显示）
+  const items = useMemo(
+    () => [...serverItems, ...local.items.filter((it) => !serverFridgeIds.has(it.fridge_id))],
+    [serverItems, local.items, serverFridgeIds],
+  );
+
   const value = useMemo<Store>(
     () => ({
-      items: local.items,
+      items,
       currentFridgeId: currentFridge?.id ?? "",
       draft: local.draft,
       user,
@@ -229,7 +303,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       leaveFridge,
       resetDemo,
     }),
-    [local.items, local.draft, user, fridges, ready, currentFridge, meIn, refresh, logout, switchFridge, addItem, updateItem, deleteItem, setDraft, saveDraft, createFridge, joinFridge, leaveFridge, resetDemo],
+    [items, local.draft, user, fridges, ready, currentFridge, meIn, refresh, logout, switchFridge, addItem, updateItem, deleteItem, setDraft, saveDraft, createFridge, joinFridge, leaveFridge, resetDemo],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

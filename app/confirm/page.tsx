@@ -108,9 +108,11 @@ function Confirm() {
         <button
           className="btn btn-primary btn-block"
           disabled={rows.length === 0}
-          onClick={() => {
+          onClick={async () => {
+            if (saved.current) return; // 正在保存，别重复点
             saved.current = true;
-            saveDraft();
+            // 保存失败的那些不会进冰箱；#8 会换成一次存完、带错误提示的做法
+            await saveDraft().catch(() => {});
             router.push("/");
           }}
         >
