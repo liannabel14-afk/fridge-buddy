@@ -15,6 +15,13 @@
       "when": 1797815556714,
       "tag": "0001_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797851569905,
+      "tag": "0002_receipt_saves",
+      "breakpoints": true
     }
   ]
 }

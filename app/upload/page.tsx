@@ -56,7 +56,7 @@ function Upload() {
       const res = await fetch("/api/receipts", { method: "POST", body: form });
       if (!res.ok) throw new Error(String(res.status));
       const data: { rows: ItemDraft[] } = await res.json();
-      setDraft({ fridgeId, rows: data.rows });
+      setDraft({ key: crypto.randomUUID(), fridgeId, rows: data.rows });
       router.push("/confirm");
     } catch {
       setReading(false);

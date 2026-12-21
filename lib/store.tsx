@@ -12,12 +12,22 @@ import type { Fridge, FridgeMember, Item, ItemDraft, User } from "./types";
 /** 只存在本机的数据（每个用户一份） */
 interface LocalState {
   currentFridgeId: string;
-  /** 上传小票后、确认前的识别结果 */
-  draft: { fridgeId: string; rows: ItemDraft[] } | null;
+  /** 上传小票后、确认前的识别结果。key 是这次保存的编号，防止重复保存（#8） */
+  draft: { key: string; fridgeId: string; rows: ItemDraft[] } | null;
 }
 
 const emptyLocal = (): LocalState => ({ currentFridgeId: "", draft: null });
 const storageKey = (userId: string) => `fridge-buddy-local-v3:${userId}`;
+
+/** 确认页保存失败：row 是出问题的那一行（从 0 开始），没有就是整体出错 */
+export class SaveDraftError extends Error {
+  constructor(
+    message: string,
+    public row?: number,
+  ) {
+    super(message);
+  }
+}
 
 /** 调接口；失败时抛出带服务器提示文字的 Error */
 export async function api<T>(path: string, method: string, body?: unknown): Promise<T> {
@@ -161,14 +171,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const setDraft = useCallback((draft: LocalState["draft"]) => setLocal((s) => ({ ...s, draft })), []);
 
-  // 确认页保存：现在一条条调 POST /api/items；#8 会换成一次存完的接口
+  // 确认页保存（#8）：一次存完，同一个草稿只存一次。失败抛 SaveDraftError
   const saveDraft = useCallback(async () => {
     const draft = local.draft;
     if (!draft) return;
     const { fridgeId, rows } = draft;
-    for (const r of rows) await addItem(fridgeId, r);
-    setLocal((s) => ({ ...s, draft: null, currentFridgeId: fridgeId }));
-  }, [local.draft, addItem]);
+    const bad = rows.findIndex((r) => !r.name.trim() || !(r.quantity > 0));
+    if (bad >= 0) throw new SaveDraftError(`第 ${bad + 1} 行的${rows[bad].name.trim() ? "数量要大于 0" : "名称没填"}`, bad);
+    let res: Response;
+    try {
+      res = await fetch("/api/items/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: draft.key || crypto.randomUUID(),
+          fridge_id: fridgeId,
+          rows: rows.map((r) => ({
+            ...itemBody(r),
+            purchase_date: r.purchase_date,
+            receipt_text: r.receipt_text,
+          })),
+        }),
+      });
+    } catch {
+      throw new SaveDraftError("网络好像断了，稍后再试");
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new SaveDraftError(data.error || "出错了，稍后再试", typeof data.row === "number" ? data.row : undefined);
+    if (data.already) await reload();
+    else setItems((list) => [...list, ...(data.items as Item[])]);
+    setLocal((s) => ({ ...s, draft: null, currentFridgeId: data.fridge_id ?? fridgeId }));
+  }, [local.draft, reload]);
 
   const createFridge = useCallback(
     async (name: string) => {

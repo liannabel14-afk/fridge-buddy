@@ -135,3 +135,17 @@ export const passwordResetTokens = pgTable(
   },
   (t) => [index("password_reset_tokens_user_idx").on(t.userId)],
 );
+
+/**
+ * 确认页每次保存的记录（issue #8），用来防重复保存：确认页的草稿带一个随机 id，
+ * 同一个 id 只能存一次。保存请求发出去后刷新页面、返回再点保存，都不会再存一遍。
+ */
+export const receiptSaves = pgTable("receipt_saves", {
+  id: uuid("id").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  fridgeId: uuid("fridge_id").notNull(),
+  itemCount: numeric("item_count", { mode: "number" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { ItemSheet, blankDraft } from "@/components/ItemSheet";
 import { PageHead } from "@/components/PageHead";
 import { formatCN, formatShort } from "@/lib/dates";
-import { useStore } from "@/lib/store";
+import { SaveDraftError, useStore } from "@/lib/store";
 import type { ItemDraft } from "@/lib/types";
 
 export default function Page() {
@@ -27,6 +27,8 @@ function Confirm() {
   const router = useRouter();
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const saved = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<{ msg: string; row?: number } | null>(null);
 
   useEffect(() => {
     // 直接打开确认页（没有识别结果）时回到上传页；刚保存完则不跳
@@ -39,7 +41,25 @@ function Confirm() {
   const rows = draft.rows;
   const purchase = rows[0]?.purchase_date;
 
-  const setRows = (next: ItemDraft[]) => setDraft({ ...draft, rows: next });
+  const setRows = (next: ItemDraft[]) => {
+    setErr(null);
+    setDraft({ ...draft, rows: next });
+  };
+
+  async function save() {
+    if (saved.current || saving) return; // 正在保存，别重复点
+    setSaving(true);
+    setErr(null);
+    try {
+      saved.current = true;
+      await saveDraft();
+      router.push("/");
+    } catch (e) {
+      saved.current = false;
+      setSaving(false);
+      setErr(e instanceof SaveDraftError ? { msg: e.message, row: e.row } : { msg: "出错了，稍后再试" });
+    }
+  }
 
   return (
     <main className="app">
@@ -72,7 +92,7 @@ function Confirm() {
           <span className="tape tr yellow" aria-hidden="true" />
           <div className="rh">{purchase ? `${formatCN(purchase)} 购买` : "购买日期"} <span className="when">小票日期</span></div>
           {rows.map((r, i) => (
-            <div className="item draft" key={i}>
+            <div className={`item draft${err?.row === i ? " bad" : ""}`} key={i} aria-invalid={err?.row === i || undefined}>
               <span className="name">
                 {r.name}
                 <small>
@@ -104,20 +124,16 @@ function Confirm() {
         </div>
       )}
 
+      {err && (
+        <p className="notice" role="alert" style={{ marginTop: 14 }}>
+          {err.msg}
+        </p>
+      )}
+
       <div className="sticky-foot">
-        <button
-          className="btn btn-primary btn-block"
-          disabled={rows.length === 0}
-          onClick={async () => {
-            if (saved.current) return; // 正在保存，别重复点
-            saved.current = true;
-            // 保存失败的那些不会进冰箱；#8 会换成一次存完、带错误提示的做法
-            await saveDraft().catch(() => {});
-            router.push("/");
-          }}
-        >
+        <button className="btn btn-primary btn-block" disabled={rows.length === 0 || saving} onClick={save}>
           <Icon name="check" />
-          {rows.length > 0 ? `保存 ${rows.length} 样到冰箱` : "保存"}
+          {saving ? "保存中…" : rows.length > 0 ? `保存 ${rows.length} 样到冰箱` : "保存"}
         </button>
       </div>
 
