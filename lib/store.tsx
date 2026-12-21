@@ -1,50 +1,54 @@
 "use client";
 
-// 前端阶段的数据层：全部是本地 mock，存在 localStorage 里，刷新不丢。
-// 以后接后端时，只需要把这里的函数换成调用 API。
+// 数据层。
+// - 登录用户和他的冰箱（个人冰箱）来自服务器：/api/me（issue #2）
+// - 食物清单、新建/加入的共享冰箱暂时还是本地 mock，存在 localStorage 里，按用户分开存；
+//   分别在 issue #3（清单）和 #4（共享冰箱）换成调用 API。
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { animalForIndex } from "./animals";
 import { today } from "./dates";
-import { ME, joinableFridge, mockFridges, mockItems, randomInviteCode } from "./mock";
+import { joinableFridge, randomInviteCode } from "./mock";
 import type { Fridge, FridgeMember, Item, ItemDraft, User } from "./types";
 
-interface State {
-  user: User | null;
-  fridges: Fridge[];
+/** 只存在本机的数据（每个用户一份） */
+interface LocalState {
   items: Item[];
+  /** 前端演示用的共享冰箱（#4 接后端前） */
+  localFridges: Fridge[];
   currentFridgeId: string;
   /** 上传小票后、确认前的识别结果 */
   draft: { fridgeId: string; rows: ItemDraft[] } | null;
 }
 
-const STORAGE_KEY = "fridge-buddy-mock-v1";
-
-function initialState(): State {
-  return {
-    user: null,
-    fridges: mockFridges(),
-    items: mockItems(),
-    currentFridgeId: "f-bethnal",
-    draft: null,
-  };
-}
+const emptyLocal = (): LocalState => ({ items: [], localFridges: [], currentFridgeId: "", draft: null });
+const storageKey = (userId: string) => `fridge-buddy-local-v2:${userId}`;
 
 let idSeq = 1000;
 const newId = (p: string) => `${p}-${Date.now().toString(36)}-${++idSeq}`;
 
-interface Store extends State {
+async function fetchMe(): Promise<{ user: User; fridges: Fridge[] } | null> {
+  const res = await fetch("/api/me", { cache: "no-store" });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(`/api/me ${res.status}`);
+  return res.json();
+}
+
+interface Store extends Omit<LocalState, "localFridges"> {
   ready: boolean;
+  user: User | null;
+  fridges: Fridge[];
   currentFridge: Fridge;
   /** 当前用户在某个冰箱里的成员记录 */
   meIn: (fridge: Fridge) => FridgeMember | undefined;
-  login: (email: string, displayName?: string) => void;
-  logout: () => void;
+  /** 登录 / 注册 / 改名之后重新从服务器取用户和冰箱 */
+  refresh: () => Promise<User | null>;
+  logout: () => Promise<void>;
   switchFridge: (id: string) => void;
   addItem: (fridgeId: string, d: ItemDraft) => void;
   updateItem: (id: string, d: ItemDraft) => void;
   deleteItem: (id: string) => void;
-  setDraft: (draft: State["draft"]) => void;
+  setDraft: (draft: LocalState["draft"]) => void;
   saveDraft: () => void;
   createFridge: (name: string) => Fridge;
   joinFridge: (code: string) => "joined" | "already" | "not_found";
@@ -55,51 +59,68 @@ interface Store extends State {
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<State>(initialState);
+  const [user, setUser] = useState<User | null>(null);
+  const [serverFridges, setServerFridges] = useState<Fridge[]>([]);
+  const [local, setLocal] = useState<LocalState>(emptyLocal);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  const refresh = useCallback(async () => {
+    let me: Awaited<ReturnType<typeof fetchMe>> = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setState(JSON.parse(raw));
+      me = await fetchMe();
     } catch {
-      /* 坏数据就用默认值 */
+      /* 网络出错按没登录处理 */
     }
+    setUser(me?.user ?? null);
+    setServerFridges(me?.fridges ?? []);
+    let saved = emptyLocal();
+    if (me) {
+      try {
+        const raw = localStorage.getItem(storageKey(me.user.id));
+        if (raw) saved = { ...saved, ...JSON.parse(raw) };
+      } catch {
+        /* 坏数据就用默认值 */
+      }
+    }
+    setLocal(saved);
     setReady(true);
+    return me?.user ?? null;
   }, []);
 
   useEffect(() => {
-    if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state, ready]);
+    refresh();
+  }, [refresh]);
 
-  const userId = state.user?.id ?? ME.id;
+  useEffect(() => {
+    if (ready && user) localStorage.setItem(storageKey(user.id), JSON.stringify(local));
+  }, [local, ready, user]);
 
-  const meIn = useCallback(
-    (f: Fridge) => f.members.find((m) => m.user_id === userId),
-    [userId],
-  );
+  const userId = user?.id ?? "";
+  const myName = user?.display_name ?? "";
 
-  const login = useCallback((email: string, displayName?: string) => {
-    setState((s) => {
-      const name = displayName?.trim() || s.user?.display_name || ME.display_name;
-      return {
-        ...s,
-        user: { ...ME, email, display_name: name },
-        fridges: s.fridges.map((f) => ({
-          ...f,
-          members: f.members.map((m) => (m.user_id === ME.id ? { ...m, display_name: name } : m)),
-        })),
-      };
-    });
+  const fridges = useMemo(() => {
+    // 本地 mock 冰箱里自己的名字跟着账号走
+    const mine = local.localFridges.map((f) => ({
+      ...f,
+      members: f.members.map((m) => (m.user_id === userId ? { ...m, display_name: myName } : m)),
+    }));
+    return [...serverFridges, ...mine];
+  }, [serverFridges, local.localFridges, userId, myName]);
+
+  const meIn = useCallback((f: Fridge) => f.members.find((m) => m.user_id === userId), [userId]);
+
+  const logout = useCallback(async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setUser(null);
+    setServerFridges([]);
+    setLocal(emptyLocal());
   }, []);
 
-  const logout = useCallback(() => setState((s) => ({ ...s, user: null })), []);
-
-  const switchFridge = useCallback((id: string) => setState((s) => ({ ...s, currentFridgeId: id })), []);
+  const switchFridge = useCallback((id: string) => setLocal((s) => ({ ...s, currentFridgeId: id })), []);
 
   const addItem = useCallback(
     (fridgeId: string, d: ItemDraft) =>
-      setState((s) => ({
+      setLocal((s) => ({
         ...s,
         items: [...s.items, { ...d, id: newId("i"), fridge_id: fridgeId, owner_id: userId }],
       })),
@@ -108,31 +129,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateItem = useCallback(
     (id: string, d: ItemDraft) =>
-      setState((s) => ({
-        ...s,
-        items: s.items.map((it) => (it.id === id ? { ...it, ...d, id } : it)),
-      })),
+      setLocal((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...d, id } : it)) })),
     [],
   );
 
   const deleteItem = useCallback(
-    (id: string) => setState((s) => ({ ...s, items: s.items.filter((it) => it.id !== id) })),
+    (id: string) => setLocal((s) => ({ ...s, items: s.items.filter((it) => it.id !== id) })),
     [],
   );
 
-  const setDraft = useCallback((draft: State["draft"]) => setState((s) => ({ ...s, draft })), []);
+  const setDraft = useCallback((draft: LocalState["draft"]) => setLocal((s) => ({ ...s, draft })), []);
 
   const saveDraft = useCallback(
     () =>
-      setState((s) => {
+      setLocal((s) => {
         if (!s.draft) return s;
         const { fridgeId, rows } = s.draft;
-        const added: Item[] = rows.map((r) => ({
-          ...r,
-          id: newId("i"),
-          fridge_id: fridgeId,
-          owner_id: userId,
-        }));
+        const added: Item[] = rows.map((r) => ({ ...r, id: newId("i"), fridge_id: fridgeId, owner_id: userId }));
         return { ...s, items: [...s.items, ...added], draft: null, currentFridgeId: fridgeId };
       }),
     [userId],
@@ -146,69 +159,64 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         type: "shared",
         invite_code: randomInviteCode(),
         created_by: userId,
-        members: [
-          {
-            user_id: userId,
-            display_name: state.user?.display_name ?? ME.display_name,
-            animal: animalForIndex(0),
-            joined_at: today(),
-          },
-        ],
+        members: [{ user_id: userId, display_name: myName, animal: animalForIndex(0), joined_at: today() }],
       };
-      setState((s) => ({ ...s, fridges: [...s.fridges, f], currentFridgeId: f.id }));
+      setLocal((s) => ({ ...s, localFridges: [...s.localFridges, f], currentFridgeId: f.id }));
       return f;
     },
-    [userId, state.user],
+    [userId, myName],
   );
 
   const joinFridge = useCallback(
     (raw: string) => {
       const code = raw.trim().toUpperCase();
-      const existing = state.fridges.find((f) => f.invite_code === code);
+      const existing = fridges.find((f) => f.invite_code === code);
       if (existing) {
-        setState((s) => ({ ...s, currentFridgeId: existing.id }));
+        setLocal((s) => ({ ...s, currentFridgeId: existing.id }));
         return "already" as const;
       }
       const f = joinableFridge(code);
       if (!f) return "not_found" as const;
       f.members.push({
         user_id: userId,
-        display_name: state.user?.display_name ?? ME.display_name,
+        display_name: myName,
         animal: animalForIndex(f.members.length),
         joined_at: today(),
       });
-      setState((s) => ({ ...s, fridges: [...s.fridges, f], currentFridgeId: f.id }));
+      setLocal((s) => ({ ...s, localFridges: [...s.localFridges, f], currentFridgeId: f.id }));
       return "joined" as const;
     },
-    [state.fridges, state.user, userId],
+    [fridges, userId, myName],
   );
 
   const leaveFridge = useCallback(
     (id: string) =>
-      setState((s) => {
-        const personal = s.fridges.find((f) => f.type === "personal")!;
-        return {
-          ...s,
-          fridges: s.fridges.filter((f) => f.id !== id),
-          items: s.items.filter((it) => it.fridge_id !== id || it.owner_id !== userId),
-          currentFridgeId: personal.id,
-        };
-      }),
+      setLocal((s) => ({
+        ...s,
+        localFridges: s.localFridges.filter((f) => f.id !== id),
+        items: s.items.filter((it) => it.fridge_id !== id || it.owner_id !== userId),
+        currentFridgeId: "",
+      })),
     [userId],
   );
 
-  const resetDemo = useCallback(() => setState((s) => ({ ...initialState(), user: s.user })), []);
+  const resetDemo = useCallback(() => setLocal(emptyLocal()), []);
 
+  // 没选过或选的冰箱不在了，就回到个人冰箱
   const currentFridge =
-    state.fridges.find((f) => f.id === state.currentFridgeId) ?? state.fridges[0];
+    fridges.find((f) => f.id === local.currentFridgeId) ?? fridges.find((f) => f.type === "personal") ?? fridges[0];
 
   const value = useMemo<Store>(
     () => ({
-      ...state,
+      items: local.items,
+      currentFridgeId: currentFridge?.id ?? "",
+      draft: local.draft,
+      user,
+      fridges,
       ready,
       currentFridge,
       meIn,
-      login,
+      refresh,
       logout,
       switchFridge,
       addItem,
@@ -221,7 +229,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       leaveFridge,
       resetDemo,
     }),
-    [state, ready, currentFridge, meIn, login, logout, switchFridge, addItem, updateItem, deleteItem, setDraft, saveDraft, createFridge, joinFridge, leaveFridge, resetDemo],
+    [local.items, local.draft, user, fridges, ready, currentFridge, meIn, refresh, logout, switchFridge, addItem, updateItem, deleteItem, setDraft, saveDraft, createFridge, joinFridge, leaveFridge, resetDemo],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

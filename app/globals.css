@@ -304,6 +304,16 @@ a { color: inherit; text-decoration: none; }
 .auth .seg { margin-bottom: 20px; }
 .auth form .btn { margin-top: 22px; }
 .foot-note { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 18px; }
+.auth .notice { margin: 0 0 16px; }
+.auth .notice.ok { background: #dcefe2; color: #2f5d43; }
+.auth h2 { margin-bottom: 6px; }
+.auth h2 + .body-text { margin-bottom: 18px; }
+.or { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; font-size: .8rem; color: var(--muted); }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: #e6dfcc; }
+.btn-google .g { width: 18px; height: 18px; }
+.text-link { display: block; margin: 14px auto 0; padding: 6px 10px; background: none; border: 0; font: inherit; font-size: .85rem; color: #4f7a60; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.label-row { display: flex; justify-content: space-between; align-items: baseline; }
+.label-row .text-link { margin: 0 0 6px; padding: 0; font-size: .8rem; }
 
 /* ---------- 演示用小工具条 ---------- */
 .demo-bar { margin-top: 40px; padding-top: 14px; border-top: 1.5px dashed #b9cfbe; font-size: .78rem; color: #6c786f; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }

@@ -1,10 +1,10 @@
-// 健康检查：能连上数据库、4 张表都在就返回 ok
+// 健康检查：能连上数据库、所有表都在就返回 ok
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 
 export const dynamic = "force-dynamic";
 
-const TABLES = ["users", "fridges", "fridge_members", "items"];
+const TABLES = ["users", "fridges", "fridge_members", "items", "sessions", "password_reset_tokens"];
 
 export async function GET() {
   try {

@@ -4,17 +4,19 @@
 
 ## 现在的状态
 
-第 3 步：所有页面的前端已经做好，**用的是假数据**（存在浏览器 localStorage 里），还没有后端和真实的 AI 识别。
+所有页面的前端已经做好。**登录 / 注册 / 忘记密码和个人冰箱已经接上真实后端**（issue #2）；食物清单和共享冰箱暂时还是假数据（存在浏览器 localStorage 里，按账号分开），分别在 #3、#4 接后端。还没有真实的 AI 识别。
 
 | 页面 | 路径 |
 |---|---|
-| 登录 / 注册 | `/login` |
+| 登录 / 注册 / 忘记密码 | `/login` |
+| 重设密码（邮件里的链接） | `/reset-password?token=…` |
+| 第一次用 Google 登录：确认显示名 | `/welcome` |
 | 冰箱清单（首页，带冰箱切换器、编辑面板、删除弹窗） | `/` |
 | 上传小票（含识别中动画、识别失败提示） | `/upload` |
 | 确认页 | `/confirm` |
 | 冰箱设置 | `/settings` |
 
-演示小技巧：登录随便填一个邮箱和 6 位密码；上传页底部可以直接演示"正常 / 一样都没认出 / 识别失败"三种结果；设置页输入邀请码 `JOIN42` 可以加入一个新冰箱；首页底部"重置"恢复演示数据。
+演示小技巧：上传页底部可以直接演示"正常 / 一样都没认出 / 识别失败"三种结果；设置页输入邀请码 `JOIN42` 可以加入一个新冰箱；首页底部"重置"清空本机的演示数据。
 
 ## 本地运行
 
@@ -49,7 +51,33 @@ npm run build                # 生产构建检查
 - 删除冰箱时，它的成员记录和食物级联删除
 - `users.email` 不区分大小写唯一
 
-为登录（issue #2：邮箱 + 密码、Google 登录、注册、忘记密码）预留：`users` 表多了 `password_hash`（Google 用户可为空）、`google_id`（唯一）、`email_verified_at`，并要求两种登录方式至少有一种。同一个邮箱用两种方式登录会是同一个账号。登录会话、重置密码令牌等表等 #2 选定登录方案时再加。
+登录相关（issue #2）：`users` 表多了 `password_hash`（Google 用户可为空）、`google_id`（唯一）、`email_verified_at`，并要求两种登录方式至少有一种。另有两张表：`sessions`（登录会话）和 `password_reset_tokens`（重设密码链接），两张表都只存令牌的 SHA-256，不存原文。
+
+## 登录（issue #2）
+
+**方案：自己写，不用 Better Auth / Auth.js。** 原因：#1 的 `users` 表已经按"一个邮箱一个账号、密码和 Google 二选一或都有"设计好了，现成库都要求换成它们自己的 user / account / session 表；我们要的功能不多，用 Node 自带的 `crypto` 加两三百行代码就够，没有新增任何依赖。
+
+- **邮箱 + 密码**：密码至少 8 位，用 scrypt 加盐哈希。登录失败统一提示"邮箱或密码不对"。
+- **Google**：OAuth 2.0 授权码 + PKCE（`/api/auth/google` → Google → `/api/auth/google/callback`）。第一次登录会新建账号，显示名默认用 Google 名字，在 `/welcome` 可以改。
+- **同一个邮箱 = 同一个账号**：Google 登录时如果这个邮箱已经用密码注册过，就把 Google 绑到这个账号上。为防止"别人抢先用你的邮箱注册"，如果那个密码账号的邮箱还没验证过（没通过邮件重设过密码），绑定时会清掉旧密码并退出其他设备，以后可以用"忘记密码"重新设。
+- **忘记密码**：不管邮箱存不存在都显示同样的提示；链接 1 小时有效、只能用一次，新链接发出后旧链接作废，同一账号 1 分钟内最多发一封。重设后所有设备退出登录。只用 Google 注册的账号也能这样设一个密码。
+- **会话**：httpOnly cookie `fb_session`（SameSite=Lax），30 天有效，常用会自动续期；改数据的接口还会检查请求来源（Origin）。
+- **注册即建个人冰箱**：不论邮箱还是 Google，注册时在同一个数据库事务里建用户、"我的冰箱"（personal）和成员记录（小猫）。
+- **没登录跳登录页**：`proxy.ts` 先看有没有 cookie，页面里的 `AuthGate` 再通过 `/api/me` 确认会话有效。
+
+| 接口 | 作用 |
+|---|---|
+| `POST /api/auth/register` | 邮箱注册（同时建个人冰箱） |
+| `POST /api/auth/login` / `logout` | 登录 / 退出 |
+| `POST /api/auth/forgot` / `reset` | 发重设邮件 / 用链接设新密码 |
+| `GET /api/auth/google`（+ `/callback`） | Google 登录 |
+| `GET /api/me` / `PATCH /api/me` | 当前用户和他的冰箱 / 改显示名 |
+
+需要的环境变量（见 `.env.example`）：
+
+- `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`：在 Google Cloud Console → API 和服务 → 凭据，创建"OAuth 客户端 ID"（类型选 Web 应用），"已获授权的重定向 URI"填 `http://localhost:3000/api/auth/google/callback` 和上线后的 `https://<你的域名>/api/auth/google/callback`。不填的话"用 Google 登录"会提示还没配置。
+- `RESEND_API_KEY`、`MAIL_FROM`：发重设密码邮件用 [Resend](https://resend.com)。**本地不填也能测**：邮件内容（含重设链接）会打印在 `npm run dev` 的终端里。
+- `APP_URL`：网站地址，用来拼邮件里的链接和 Google 回调地址；本地可以不填。
 
 ## 代码结构
 

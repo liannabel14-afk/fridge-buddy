@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   date,
+  index,
   numeric,
   pgEnum,
   pgTable,
@@ -101,4 +102,36 @@ export const items = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("items_quantity_positive", sql`${t.quantity} > 0`)],
+);
+
+/**
+ * 登录会话（issue #2）。浏览器 cookie 里放随机令牌，这里只存它的 SHA-256，
+ * 数据库泄露也拿不到能直接用的令牌。过期或退出登录就删掉。
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+/** 重设密码令牌（issue #2）。同样只存哈希；1 小时有效，用过一次就作废（used_at 有值）。 */
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("password_reset_tokens_user_idx").on(t.userId)],
 );
