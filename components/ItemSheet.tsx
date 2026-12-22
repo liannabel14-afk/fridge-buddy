@@ -147,7 +147,7 @@ export function ItemSheet({
               placeholder="比如：半脱脂牛奶"
               aria-invalid={!!errors.name}
             />
-            {initial.receipt_text && <p className="hint">小票原文：<span className="raw">{initial.receipt_text}</span></p>}
+            {initial.receipt_text && <p className="hint">原文：<span className="raw">{initial.receipt_text}</span></p>}
             {errors.name && <p className="err">{errors.name}</p>}
           </label>
 

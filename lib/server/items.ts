@@ -1,4 +1,5 @@
 // 食物（issue #3）：校验、权限检查、数据库行 → 前端 Item
+import { isISODate } from "@/lib/dates";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Category, Item, Storage } from "@/lib/types";
@@ -12,14 +13,6 @@ const STORAGES: Storage[] = ["chilled", "frozen"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isUuid = (s: string) => UUID_RE.test(s);
-
-/** 真实存在的日期 YYYY-MM-DD（2 月 30 日这种不算） */
-export function isISODate(v: unknown): v is string {
-  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const [y, m, d] = v.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
-}
 
 type ItemRow = typeof schema.items.$inferSelect;
 

@@ -1,6 +1,6 @@
 "use client";
 
-// 上传小票：拍照/选图 + 选择冰箱，识别时显示等待动画（PRD 2.3、DESIGN 7.10）
+// 上传小票或线上订单截图：拍照/选图 + 选择冰箱，识别时显示等待动画（PRD 2.3、DESIGN 7.10）
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -75,21 +75,21 @@ function Upload() {
 
   return (
     <main className="app">
-      <PageHead title="上传小票" />
+      <PageHead title="上传小票或订单" />
 
       <section className="card paper dashed">
         <span className="tape yellow tl" aria-hidden="true" />
         <div className="drop">
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="选好的小票照片" className="preview" />
+            <img src={preview} alt="选好的小票或订单图片" className="preview" />
           ) : (
             <>
               <div className="tile" aria-hidden="true">
                 <Icon name="receipt" />
               </div>
               <h2 className="h-card">拍下整张小票</h2>
-              <p className="body-text">把小票摊平，四个角都拍进去，字清楚就行。照片认完就丢掉，不会保存。</p>
+              <p className="body-text">把小票摊平，四个角都拍进去，字清楚就行。网上买的，从相册选订单截图。图片认完就丢掉，不会保存。</p>
             </>
           )}
           <div className="pick">
@@ -109,7 +109,7 @@ function Upload() {
 
       {failed && (
         <p className="notice" role="alert">
-          没认出来，请重拍或手动添加。
+          没认出来，请换张清楚的图或手动添加。
         </p>
       )}
 
@@ -135,7 +135,7 @@ function Upload() {
       <div className="sticky-foot">
         <button className="btn btn-primary btn-block" disabled={!preview} onClick={() => start()}>
           <Icon name="receipt" />
-          上传小票
+          开始识别
         </button>
       </div>
 
@@ -156,7 +156,7 @@ function Reading({ animal, stage }: { animal: Animal; stage: { step: "ocr" | "ai
       <p>识别中…</p>
       <p className="hint">
         {stage.step === "ocr"
-          ? `正在读小票上的字${stage.progress > 0 ? ` ${Math.round(stage.progress * 100)}%` : "…"}`
+          ? `正在读图上的字${stage.progress > 0 ? ` ${Math.round(stage.progress * 100)}%` : "…"}`
           : "正在整理成食物清单…"}
       </p>
     </div>

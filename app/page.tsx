@@ -92,7 +92,7 @@ function Home() {
         </div>
         <Link href="/upload" className="btn btn-primary btn-block">
           <Icon name="camera" />
-          上传小票
+          上传小票或订单截图
         </Link>
       </section>
 

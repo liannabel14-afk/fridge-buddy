@@ -67,7 +67,7 @@ function Confirm() {
 
       <div className="confirm-meta">
         <p className="body-text">
-          {rows.length > 0 ? `认出了 ${rows.length} 样食物，点 ✏️ 改名称、数量、存放方式和过期日期。` : "这张小票上没认出食物。"}
+          {rows.length > 0 ? `认出了 ${rows.length} 样食物，点 ✏️ 改名称、数量、存放方式和过期日期。` : "这张图上没认出食物。"}
         </p>
       </div>
       <p className="body-text" style={{ marginTop: 4 }}>
@@ -85,12 +85,12 @@ function Confirm() {
       {rows.length === 0 ? (
         <div className="empty" style={{ marginTop: 14 }}>
           {me && <Sticker animal={me.animal} />}
-          <p>可能是小票太皱或者太暗。点"手动添加"把买的东西一样样加进来，或者返回重拍一张。</p>
+          <p>可能是小票太皱、太暗，或者截图里没有商品。点"手动添加"把买的东西一样样加进来，或者返回换一张图。</p>
         </div>
       ) : (
         <div className="receipt paper" style={{ marginTop: 16 }}>
           <span className="tape tr yellow" aria-hidden="true" />
-          <div className="rh">{purchase ? `${formatCN(purchase)} 购买` : "购买日期"} <span className="when">小票日期</span></div>
+          <div className="rh">{purchase ? `${formatCN(purchase)} 购买` : "购买日期"} <span className="when">购买日期</span></div>
           {rows.map((r, i) => (
             <div className={`item draft${err?.row === i ? " bad" : ""}`} key={i} aria-invalid={err?.row === i || undefined}>
               <span className="name">
