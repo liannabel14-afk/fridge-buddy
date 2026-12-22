@@ -2,7 +2,7 @@
 
 合租冰箱管理网页：拍一张超市小票，自动记下冰箱里有什么、各有多少、是谁的、什么时候过期。手机优先，中文界面。
 
-- 测试网址：https://fridge-buddy-dun.vercel.app
+- 网址：https://fridge-buddy-dun.vercel.app
 - 需求文档：[PRD.md](PRD.md)　视觉规范：[DESIGN.md](DESIGN.md)（风格 A · 贴纸手账，参考稿 `demo/a.html`）
 
 ## 功能
@@ -111,14 +111,26 @@ Google Cloud Console 里 OAuth 客户端的重定向 URI 要填 `<APP_URL>/api/a
 
 几条重要的约束：邮箱不分大小写唯一；共享冰箱的邀请码唯一；`fridge_members` 以冰箱 + 用户为联合主键；数量必须大于 0；删冰箱时它的成员和食物一起删。会话令牌和重设密码令牌只存 SHA-256，不存原文。
 
-线上用的是 Neon 上的 **My-fridge** 项目（伦敦区），连接串放在 Vercel 的 `DATABASE_URL` 里。
+线上用的是 Neon 上的 **My-fridge** 项目（伦敦区），连接串放在 Vercel 的 `DATABASE_URL` 里。正式和预览各用一个数据库，互不影响：
+
+| 环境 | Neon 分支 | 内容 |
+|---|---|---|
+| 正式（Production） | `production` | 真实数据 |
+| 预览（Preview） | `preview` | 只有表结构，随便加随便删 |
 
 ## 部署（Vercel）
 
+Vercel 连着这个 GitHub 仓库：
+
+- 推到 `main`：自动更新正式网站 https://fridge-buddy-dun.vercel.app
+- 推到其他分支：自动生成一个预览网址，用预览数据库。预览没有配 AI、Google 登录和手机通知的密钥，所以这几个功能在预览里用不了
+
 Vercel 构建时跑 `npm run vercel-build`：先用 `DATABASE_URL` 跑数据库迁移，再 `next build`，所以新加的迁移会在部署时自动应用。
 
-1. 在 Vercel 上导入这个仓库（框架自动识别为 Next.js），或者用 Vercel CLI 部署。
-2. 在 Settings → Environment Variables 里填上上面表格里的环境变量（Production 和 Preview）。
+从头部署一份的步骤：
+
+1. 在 Vercel 上导入这个仓库（框架自动识别为 Next.js）。
+2. 在 Settings → Environment Variables 里填上上面表格里的环境变量。`DATABASE_URL` 要分开填：Production 和 Preview 各用自己的数据库。
 3. `vercel.json` 里的定时任务会每天英国时间 9:00 调 `/api/cron/reminders`，Vercel 会自动带上 `CRON_SECRET`。
 4. 部署后打开 `<网址>/api/health`，看到 `{"status":"ok","db":"connected"}` 就说明数据库连上了。
 5. 在手机上走一遍：注册 → 建共享冰箱 → 另一个账号用邀请码加入 → 拍小票 → 确认保存 → 编辑、删除 → 退出冰箱。
